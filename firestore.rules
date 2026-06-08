@@ -1,0 +1,516 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Catch-All default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitive Definitions & Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Require verified email accounts
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Path ID Injection Safeguard
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Resource helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Primitive size helper — used by all bounded-field checks below
+    function isBoundedString(val, max) {
+      return val is string && val.size() <= max;
+    }
+
+    // RepoSignature sub-map nested inside githubAnalysisCache.
+    // Keys observed in BrandOffer.tsx (lines 940-964) and set by the
+    // /api/analyze/repo server route.
+    function isValidRepoSignature(sig) {
+      return sig is map
+        && sig.keys().size() <= 15
+        && sig.keys().hasOnly(['owner', 'repo', 'sha', 'stack', 'frameworks',
+                               'deployTargets', 'hasTests', 'hasCi', 'openApi',
+                               'truncatedTree'])
+        && (!('owner'         in sig) || isBoundedString(sig.owner, 200))
+        && (!('repo'          in sig) || isBoundedString(sig.repo, 200))
+        && (!('sha'           in sig) || isBoundedString(sig.sha, 100))
+        && (!('stack'         in sig) || (sig.stack is list && sig.stack.size() <= 50))
+        && (!('frameworks'    in sig) || (sig.frameworks is list && sig.frameworks.size() <= 50))
+        && (!('deployTargets' in sig) || (sig.deployTargets is list && sig.deployTargets.size() <= 50))
+        && (!('hasTests'      in sig) || sig.hasTests is bool)
+        && (!('hasCi'         in sig) || sig.hasCi is bool)
+        && (!('openApi'       in sig) || sig.openApi is bool)
+        && (!('truncatedTree' in sig) || sig.truncatedTree is bool);
+    }
+
+    // githubAnalysisCache shape + size guard (Fix #2).
+    // questionsJson is capped at 200,000 chars: the client already slices to
+    // 30,000 bytes (BrandOffer.tsx lines 429, 505) — 200 KB gives 6× headroom
+    // while still bounding runaway blob injection from a modified client.
+    function isValidGithubAnalysisCache(cache) {
+      return cache is map
+        && cache.keys().size() <= 5
+        && cache.keys().hasOnly(['key', 'sha', 'analyzedAt', 'signature', 'questionsJson'])
+        && (!('key'           in cache) || isBoundedString(cache.key, 500))
+        && (!('sha'           in cache) || isBoundedString(cache.sha, 100))
+        && (!('analyzedAt'    in cache) || isBoundedString(cache.analyzedAt, 100))
+        && (!('questionsJson' in cache) || isBoundedString(cache.questionsJson, 200000))
+        && (!('signature'     in cache) || isValidRepoSignature(cache.signature));
+    }
+
+    // onboardingData map shape + per-field size guard (Fix #1).
+    // 26 known keys in defaultOnboardingData (AppContext.tsx lines 155-181)
+    // including githubAnalysisCache. Cap set at 30 for forward compatibility.
+    // AI-output fields (extractedServices, extractedPricing,
+    // extractedBrandIdentity, optimizedOfferText) capped at 50,000 chars.
+    // githubQuestions is a JSON-serialised question array — capped at 100,000
+    // chars (client slices to 30 KB; 100 KB is a safe server-side bound).
+    // heftyDescription is a user-typed textarea — 20,000 chars.
+    function isValidOnboardingData(od) {
+      return od is map
+        && od.keys().size() <= 30
+        && (!('fullName'               in od) || isBoundedString(od.fullName, 500))
+        && (!('businessName'           in od) || isBoundedString(od.businessName, 500))
+        && (!('isRegistered'           in od) || isBoundedString(od.isRegistered, 100))
+        && (!('operatingHours'         in od) || isBoundedString(od.operatingHours, 500))
+        && (!('websiteUrl'             in od) || isBoundedString(od.websiteUrl, 1000))
+        && (!('socialLinks'            in od) || isBoundedString(od.socialLinks, 2000))
+        && (!('servicesOffer'          in od) || isBoundedString(od.servicesOffer, 5000))
+        && (!('offerWho'               in od) || isBoundedString(od.offerWho, 2000))
+        && (!('offerWhat'              in od) || isBoundedString(od.offerWhat, 2000))
+        && (!('offerWhy'               in od) || isBoundedString(od.offerWhy, 2000))
+        && (!('offerWhere'             in od) || isBoundedString(od.offerWhere, 2000))
+        && (!('offerHow'               in od) || isBoundedString(od.offerHow, 2000))
+        && (!('workDemos'              in od) || isBoundedString(od.workDemos, 2000))
+        && (!('startChannels'          in od) || (od.startChannels is list && od.startChannels.size() <= 20))
+        && (!('githubRepoUrl'          in od) || isBoundedString(od.githubRepoUrl, 1000))
+        && (!('landingPageUrl'         in od) || isBoundedString(od.landingPageUrl, 1000))
+        && (!('brandWebsiteUrl'        in od) || isBoundedString(od.brandWebsiteUrl, 1000))
+        && (!('heftyDescription'       in od) || isBoundedString(od.heftyDescription, 20000))
+        && (!('filesSummary'           in od) || isBoundedString(od.filesSummary, 10000))
+        && (!('extractedServices'      in od) || isBoundedString(od.extractedServices, 50000))
+        && (!('extractedPricing'       in od) || isBoundedString(od.extractedPricing, 50000))
+        && (!('extractedBrandIdentity' in od) || isBoundedString(od.extractedBrandIdentity, 50000))
+        && (!('githubQuestions'        in od) || isBoundedString(od.githubQuestions, 100000))
+        && (!('optimizedOfferText'     in od) || isBoundedString(od.optimizedOfferText, 50000))
+        && (!('lastAnalyzedAt'         in od) || isBoundedString(od.lastAnalyzedAt, 100))
+        && (!('githubAnalysisCache'    in od) || isValidGithubAnalysisCache(od.githubAnalysisCache));
+    }
+
+    // Validation Blueprint Type & Shape Checks (Anti-Update-Gap)
+    function isValidUserProfile(data, auth) {
+      return data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() <= 150 && data.email == auth.token.email
+        && data.role is string && (data.role == 'SOLOPRENEUR' || data.role == 'FOUNDER' || data.role == 'ENGINEER_CREATOR' || data.role == 'SaaS_CEO')
+        && data.companyOffer is string && data.companyOffer.size() <= 2000
+        && data.marketingChannels is list && data.marketingChannels.size() <= 10
+        // Fix #3: per-element type + size check for marketingChannels (Pill 10)
+        && (data.marketingChannels.size() < 1  || isBoundedString(data.marketingChannels[0],  100))
+        && (data.marketingChannels.size() < 2  || isBoundedString(data.marketingChannels[1],  100))
+        && (data.marketingChannels.size() < 3  || isBoundedString(data.marketingChannels[2],  100))
+        && (data.marketingChannels.size() < 4  || isBoundedString(data.marketingChannels[3],  100))
+        && (data.marketingChannels.size() < 5  || isBoundedString(data.marketingChannels[4],  100))
+        && (data.marketingChannels.size() < 6  || isBoundedString(data.marketingChannels[5],  100))
+        && (data.marketingChannels.size() < 7  || isBoundedString(data.marketingChannels[6],  100))
+        && (data.marketingChannels.size() < 8  || isBoundedString(data.marketingChannels[7],  100))
+        && (data.marketingChannels.size() < 9  || isBoundedString(data.marketingChannels[8],  100))
+        && (data.marketingChannels.size() < 10 || isBoundedString(data.marketingChannels[9],  100))
+        && data.onboardingComplete is bool
+        // Fix #1: replaced bare `is map` check with full shape + size validation
+        && (!('onboardingData' in data) || isValidOnboardingData(data.onboardingData));
+    }
+
+    function isValidUserSettings(data) {
+      return data.linkedinConnected is bool
+        && data.redditConnected is bool
+        && data.emailCampaignsActive is bool;
+    }
+
+    function isValidCampaignItem(data) {
+      return data.platform is string && (data.platform == 'linkedin' || data.platform == 'reddit' || data.platform == 'x' || data.platform == 'email')
+        && data.content is string && data.content.size() > 0 && data.content.size() <= 10000
+        && (!('title' in data) || (data.title is string && data.title.size() <= 300))
+        && (!('subreddit' in data) || (data.subreddit is string && data.subreddit.size() <= 100))
+        && data.status is string && (data.status == 'Drafting' || data.status == 'Scheduled' || data.status == 'Published')
+        && (!('scheduledTime' in data) || (data.scheduledTime is string && data.scheduledTime.size() <= 100))
+        && (!('engagementCode' in data) || (data.engagementCode is string && data.engagementCode.size() <= 200));
+    }
+
+    function isValidUploadedFileRef(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 256
+        && data.size is string && data.size.size() <= 50
+        && data.type is string && (data.type == 'file' || data.type == 'video' || data.type == 'image' || data.type == 'code')
+        && data.uploadedAt is string && data.uploadedAt.size() <= 100
+        && (!('conceptContent' in data) || (data.conceptContent is string && data.conceptContent.size() <= 100000));
+    }
+
+    // Fix #3: per-element shape validation for MetricDataPoint objects.
+    // Shape from AppContext.tsx lines 243-251 (defaultMetrics).
+    function isValidMetricPoint(pt) {
+      return pt is map
+        && pt.keys().size() <= 6
+        && pt.keys().hasOnly(['day', 'linkedinClicks', 'redditClicks', 'linkedinReach', 'redditReach'])
+        && pt.day is string && pt.day.size() <= 10
+        && pt.linkedinClicks is number
+        && pt.redditClicks is number
+        && pt.linkedinReach is number
+        && pt.redditReach is number;
+    }
+
+    function isValidMetricDataRecord(data) {
+      return data.points is list && data.points.size() <= 10
+        && (data.points.size() < 1  || isValidMetricPoint(data.points[0]))
+        && (data.points.size() < 2  || isValidMetricPoint(data.points[1]))
+        && (data.points.size() < 3  || isValidMetricPoint(data.points[2]))
+        && (data.points.size() < 4  || isValidMetricPoint(data.points[3]))
+        && (data.points.size() < 5  || isValidMetricPoint(data.points[4]))
+        && (data.points.size() < 6  || isValidMetricPoint(data.points[5]))
+        && (data.points.size() < 7  || isValidMetricPoint(data.points[6]))
+        && (data.points.size() < 8  || isValidMetricPoint(data.points[7]))
+        && (data.points.size() < 9  || isValidMetricPoint(data.points[8]))
+        && (data.points.size() < 10 || isValidMetricPoint(data.points[9]));
+    }
+
+    function isValidActionableTask(data) {
+      return data.task is string && data.task.size() > 0 && data.task.size() <= 1000
+        && data.priority is string && (data.priority == 'HIGH' || data.priority == 'MEDIUM' || data.priority == 'LOW')
+        && data.channel is string && data.channel.size() <= 100
+        && data.status is string && (data.status == 'Pending' || data.status == 'Completed');
+    }
+
+    function isValidChatMessage(data) {
+      return data.sender is string && (data.sender == 'agent' || data.sender == 'builder')
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 10000
+        && data.timestamp is string && data.timestamp.size() <= 100
+        && (!('attachment' in data) || (data.attachment is string && data.attachment.size() <= 256));
+    }
+
+    // Match Rules for Collections Map (Phase 1/4)
+    
+    match /users/{userId} {
+      allow read, get: if isOwner(userId) && isEmailVerified();
+      
+      allow create: if isOwner(userId) && isEmailVerified() && isValidId(userId)
+        && incoming().keys().hasAll(['displayName', 'email', 'role', 'companyOffer', 'marketingChannels', 'onboardingComplete', 'createdAt', 'updatedAt'])
+        && incoming().keys().size() >= 8 && incoming().keys().size() <= 9
+        && isValidUserProfile(incoming(), request.auth)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+        
+      allow update: if isOwner(userId) && isEmailVerified()
+        && isValidUserProfile(incoming(), request.auth)
+        && incoming().updatedAt == request.time
+        && incoming().createdAt == existing().createdAt
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'companyOffer', 'marketingChannels', 'onboardingComplete', 'onboardingData', 'updatedAt'])
+        );
+    }
+
+    match /users/{userId}/settings/main {
+      allow read, get: if isOwner(userId) && isEmailVerified();
+      
+      allow create: if isOwner(userId) && isEmailVerified()
+        && incoming().keys().hasAll(['linkedinConnected', 'redditConnected', 'emailCampaignsActive', 'updatedAt'])
+        && incoming().keys().size() == 4
+        && isValidUserSettings(incoming())
+        && incoming().updatedAt == request.time;
+        
+      allow update: if isOwner(userId) && isEmailVerified()
+        && isValidUserSettings(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['linkedinConnected', 'redditConnected', 'emailCampaignsActive', 'updatedAt'])
+        );
+    }
+
+    // Per-user secrets store. Holds the GitHub PAT used by the repo analyzer.
+    // ALL client access is DENIED. The admin SDK (server.ts adminDb) bypasses
+    // these rules and is the only path that reads or writes this document.
+    match /users/{userId}/secrets/github {
+      allow read, write: if false;
+    }
+
+    match /users/{userId}/campaigns/{campaignId} {
+      allow read, get, list: if isOwner(userId) && isEmailVerified();
+      
+      allow create: if isOwner(userId) && isEmailVerified() && isValidId(campaignId)
+        && incoming().keys().hasAll(['platform', 'content', 'status', 'createdAt', 'updatedAt'])
+        && isValidCampaignItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+        
+      allow update: if isOwner(userId) && isEmailVerified()
+        && isValidCampaignItem(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().createdAt == existing().createdAt
+        && incoming().platform == existing().platform
+        && existing().status != 'Published' // Terminal State Guard
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subreddit', 'content', 'status', 'scheduledTime', 'engagementCode', 'updatedAt'])
+        );
+        
+      allow delete: if isOwner(userId) && isEmailVerified();
+    }
+
+    match /users/{userId}/files/{fileId} {
+      allow read, get, list: if isOwner(userId) && isEmailVerified();
+      
+      allow create: if isOwner(userId) && isEmailVerified() && isValidId(fileId)
+        && incoming().keys().hasAll(['name', 'size', 'type', 'uploadedAt', 'createdAt', 'updatedAt'])
+        && isValidUploadedFileRef(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+        
+      allow update: if isOwner(userId) && isEmailVerified()
+        && isValidUploadedFileRef(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().createdAt == existing().createdAt
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['conceptContent', 'updatedAt'])
+        );
+        
+      allow delete: if isOwner(userId) && isEmailVerified();
+    }
+
+    match /users/{userId}/metrics/main {
+      allow read, get: if isOwner(userId) && isEmailVerified();
+      
+      allow create: if isOwner(userId) && isEmailVerified()
+        && incoming().keys().hasAll(['points', 'updatedAt'])
+        && incoming().keys().size() == 2
+        && isValidMetricDataRecord(incoming())
+        && incoming().updatedAt == request.time;
+        
+      allow update: if isOwner(userId) && isEmailVerified()
+        && isValidMetricDataRecord(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['points', 'updatedAt'])
+        );
+    }
+
+    match /users/{userId}/tasks/{taskId} {
+      allow read, get, list: if isOwner(userId) && isEmailVerified();
+      
+      allow create: if isOwner(userId) && isEmailVerified() && isValidId(taskId)
+        && incoming().keys().hasAll(['task', 'priority', 'channel', 'status', 'createdAt', 'updatedAt'])
+        && incoming().keys().size() == 6
+        && isValidActionableTask(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+        
+      allow update: if isOwner(userId) && isEmailVerified()
+        && isValidActionableTask(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().createdAt == existing().createdAt
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        );
+        
+      allow delete: if isOwner(userId) && isEmailVerified();
+    }
+
+    // ============================================================
+    // LEADS HUB - top-level collection keyed by ownerId / workspaceId
+    // Hybrid tenancy: today both equal request.auth.uid (per-user
+    // isolation). To enable team workspaces later, swap the read
+    // predicate from `resource.data.ownerId == uid` to
+    // `isWorkspaceMember(resource.data.workspaceId)` and remove the
+    // create-time `workspaceId == uid` constraint. No data migration.
+    // ============================================================
+
+    // Stub for future team support. Returns true today only when the
+    // workspaceId equals the user's own uid (i.e. personal workspace).
+    function isWorkspaceMember(workspaceId) {
+      return isSignedIn() && workspaceId == request.auth.uid;
+      // Future: return isSignedIn() && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid));
+    }
+
+    function isValidLeadStage(stage) {
+      return stage == 'New' || stage == 'Contacted' || stage == 'Engaged'
+        || stage == 'Qualified' || stage == 'Won' || stage == 'Lost';
+    }
+
+    function isValidLeadPriority(p) {
+      return p == 'HIGH' || p == 'MEDIUM' || p == 'LOW';
+    }
+
+    function isValidLead(data, auth) {
+      return data.ownerId is string && data.ownerId == auth.uid
+        && data.workspaceId is string
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.email is string && data.email.size() <= 200
+        && (!('company'     in data) || (data.company is string && data.company.size() <= 200))
+        && (!('title'       in data) || (data.title is string && data.title.size() <= 200))
+        && (!('phone'       in data) || (data.phone is string && data.phone.size() <= 50))
+        && (!('source'      in data) || (data.source is string && data.source.size() <= 100))
+        && (!('linkedinUrl' in data) || (data.linkedinUrl is string && data.linkedinUrl.size() <= 500))
+        && (!('websiteUrl'  in data) || (data.websiteUrl is string && data.websiteUrl.size() <= 500))
+        && data.stage is string && isValidLeadStage(data.stage)
+        && data.priority is string && isValidLeadPriority(data.priority)
+        // Fix #3: per-element string validation for tags (Pill 17 / CSV import flooding)
+        && data.tags is list && data.tags.size() <= 20
+        && (data.tags.size() < 1  || isBoundedString(data.tags[0],  100))
+        && (data.tags.size() < 2  || isBoundedString(data.tags[1],  100))
+        && (data.tags.size() < 3  || isBoundedString(data.tags[2],  100))
+        && (data.tags.size() < 4  || isBoundedString(data.tags[3],  100))
+        && (data.tags.size() < 5  || isBoundedString(data.tags[4],  100))
+        && (data.tags.size() < 6  || isBoundedString(data.tags[5],  100))
+        && (data.tags.size() < 7  || isBoundedString(data.tags[6],  100))
+        && (data.tags.size() < 8  || isBoundedString(data.tags[7],  100))
+        && (data.tags.size() < 9  || isBoundedString(data.tags[8],  100))
+        && (data.tags.size() < 10 || isBoundedString(data.tags[9],  100))
+        && (data.tags.size() < 11 || isBoundedString(data.tags[10], 100))
+        && (data.tags.size() < 12 || isBoundedString(data.tags[11], 100))
+        && (data.tags.size() < 13 || isBoundedString(data.tags[12], 100))
+        && (data.tags.size() < 14 || isBoundedString(data.tags[13], 100))
+        && (data.tags.size() < 15 || isBoundedString(data.tags[14], 100))
+        && (data.tags.size() < 16 || isBoundedString(data.tags[15], 100))
+        && (data.tags.size() < 17 || isBoundedString(data.tags[16], 100))
+        && (data.tags.size() < 18 || isBoundedString(data.tags[17], 100))
+        && (data.tags.size() < 19 || isBoundedString(data.tags[18], 100))
+        && (data.tags.size() < 20 || isBoundedString(data.tags[19], 100))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 5000))
+        // Fix #3: per-element string validation for linkedCampaignIds (Pill 17)
+        // Campaign IDs are "c-" + Date.now() ≈ 15 chars; 128 is generous.
+        && data.linkedCampaignIds is list && data.linkedCampaignIds.size() <= 50
+        && (data.linkedCampaignIds.size() < 1  || isBoundedString(data.linkedCampaignIds[0],  128))
+        && (data.linkedCampaignIds.size() < 2  || isBoundedString(data.linkedCampaignIds[1],  128))
+        && (data.linkedCampaignIds.size() < 3  || isBoundedString(data.linkedCampaignIds[2],  128))
+        && (data.linkedCampaignIds.size() < 4  || isBoundedString(data.linkedCampaignIds[3],  128))
+        && (data.linkedCampaignIds.size() < 5  || isBoundedString(data.linkedCampaignIds[4],  128))
+        && (data.linkedCampaignIds.size() < 6  || isBoundedString(data.linkedCampaignIds[5],  128))
+        && (data.linkedCampaignIds.size() < 7  || isBoundedString(data.linkedCampaignIds[6],  128))
+        && (data.linkedCampaignIds.size() < 8  || isBoundedString(data.linkedCampaignIds[7],  128))
+        && (data.linkedCampaignIds.size() < 9  || isBoundedString(data.linkedCampaignIds[8],  128))
+        && (data.linkedCampaignIds.size() < 10 || isBoundedString(data.linkedCampaignIds[9],  128))
+        && (data.linkedCampaignIds.size() < 11 || isBoundedString(data.linkedCampaignIds[10], 128))
+        && (data.linkedCampaignIds.size() < 12 || isBoundedString(data.linkedCampaignIds[11], 128))
+        && (data.linkedCampaignIds.size() < 13 || isBoundedString(data.linkedCampaignIds[12], 128))
+        && (data.linkedCampaignIds.size() < 14 || isBoundedString(data.linkedCampaignIds[13], 128))
+        && (data.linkedCampaignIds.size() < 15 || isBoundedString(data.linkedCampaignIds[14], 128))
+        && (data.linkedCampaignIds.size() < 16 || isBoundedString(data.linkedCampaignIds[15], 128))
+        && (data.linkedCampaignIds.size() < 17 || isBoundedString(data.linkedCampaignIds[16], 128))
+        && (data.linkedCampaignIds.size() < 18 || isBoundedString(data.linkedCampaignIds[17], 128))
+        && (data.linkedCampaignIds.size() < 19 || isBoundedString(data.linkedCampaignIds[18], 128))
+        && (data.linkedCampaignIds.size() < 20 || isBoundedString(data.linkedCampaignIds[19], 128))
+        && (data.linkedCampaignIds.size() < 21 || isBoundedString(data.linkedCampaignIds[20], 128))
+        && (data.linkedCampaignIds.size() < 22 || isBoundedString(data.linkedCampaignIds[21], 128))
+        && (data.linkedCampaignIds.size() < 23 || isBoundedString(data.linkedCampaignIds[22], 128))
+        && (data.linkedCampaignIds.size() < 24 || isBoundedString(data.linkedCampaignIds[23], 128))
+        && (data.linkedCampaignIds.size() < 25 || isBoundedString(data.linkedCampaignIds[24], 128))
+        && (data.linkedCampaignIds.size() < 26 || isBoundedString(data.linkedCampaignIds[25], 128))
+        && (data.linkedCampaignIds.size() < 27 || isBoundedString(data.linkedCampaignIds[26], 128))
+        && (data.linkedCampaignIds.size() < 28 || isBoundedString(data.linkedCampaignIds[27], 128))
+        && (data.linkedCampaignIds.size() < 29 || isBoundedString(data.linkedCampaignIds[28], 128))
+        && (data.linkedCampaignIds.size() < 30 || isBoundedString(data.linkedCampaignIds[29], 128))
+        && (data.linkedCampaignIds.size() < 31 || isBoundedString(data.linkedCampaignIds[30], 128))
+        && (data.linkedCampaignIds.size() < 32 || isBoundedString(data.linkedCampaignIds[31], 128))
+        && (data.linkedCampaignIds.size() < 33 || isBoundedString(data.linkedCampaignIds[32], 128))
+        && (data.linkedCampaignIds.size() < 34 || isBoundedString(data.linkedCampaignIds[33], 128))
+        && (data.linkedCampaignIds.size() < 35 || isBoundedString(data.linkedCampaignIds[34], 128))
+        && (data.linkedCampaignIds.size() < 36 || isBoundedString(data.linkedCampaignIds[35], 128))
+        && (data.linkedCampaignIds.size() < 37 || isBoundedString(data.linkedCampaignIds[36], 128))
+        && (data.linkedCampaignIds.size() < 38 || isBoundedString(data.linkedCampaignIds[37], 128))
+        && (data.linkedCampaignIds.size() < 39 || isBoundedString(data.linkedCampaignIds[38], 128))
+        && (data.linkedCampaignIds.size() < 40 || isBoundedString(data.linkedCampaignIds[39], 128))
+        && (data.linkedCampaignIds.size() < 41 || isBoundedString(data.linkedCampaignIds[40], 128))
+        && (data.linkedCampaignIds.size() < 42 || isBoundedString(data.linkedCampaignIds[41], 128))
+        && (data.linkedCampaignIds.size() < 43 || isBoundedString(data.linkedCampaignIds[42], 128))
+        && (data.linkedCampaignIds.size() < 44 || isBoundedString(data.linkedCampaignIds[43], 128))
+        && (data.linkedCampaignIds.size() < 45 || isBoundedString(data.linkedCampaignIds[44], 128))
+        && (data.linkedCampaignIds.size() < 46 || isBoundedString(data.linkedCampaignIds[45], 128))
+        && (data.linkedCampaignIds.size() < 47 || isBoundedString(data.linkedCampaignIds[46], 128))
+        && (data.linkedCampaignIds.size() < 48 || isBoundedString(data.linkedCampaignIds[47], 128))
+        && (data.linkedCampaignIds.size() < 49 || isBoundedString(data.linkedCampaignIds[48], 128))
+        && (data.linkedCampaignIds.size() < 50 || isBoundedString(data.linkedCampaignIds[49], 128))
+        && (!('estValue'        in data) || data.estValue is number)
+        && (!('lastContactedAt' in data) || (data.lastContactedAt is string && data.lastContactedAt.size() <= 100));
+    }
+
+    function isValidLeadActivity(data, auth) {
+      return data.ownerId is string && data.ownerId == auth.uid
+        && data.type is string && (data.type == 'note' || data.type == 'stage_change'
+            || data.type == 'email' || data.type == 'call' || data.type == 'import'
+            || data.type == 'ai_edit' || data.type == 'create')
+        && data.body is string && data.body.size() <= 5000
+        && data.actorId is string && data.actorId.size() <= 128;
+    }
+
+    match /leads/{leadId} {
+      allow get: if isSignedIn() && isEmailVerified()
+        && resource.data.ownerId == request.auth.uid;
+      allow list: if isSignedIn() && isEmailVerified();
+      // Note: list permission also enforced by query constraint
+      // `where('ownerId','==',auth.uid)` on the client; per-doc
+      // ownerId field is the source of truth.
+
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(leadId)
+        && incoming().keys().hasAll(['ownerId', 'workspaceId', 'name', 'email', 'stage', 'priority', 'tags', 'linkedCampaignIds', 'createdAt', 'updatedAt'])
+        && incoming().workspaceId == request.auth.uid
+        && isValidLead(incoming(), request.auth)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() && isEmailVerified()
+        && existing().ownerId == request.auth.uid
+        && isValidLead(incoming(), request.auth)
+        && incoming().ownerId == existing().ownerId
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'company', 'title', 'phone', 'source', 'linkedinUrl', 'websiteUrl', 'stage', 'priority', 'tags', 'notes', 'linkedCampaignIds', 'estValue', 'lastContactedAt', 'updatedAt'])
+        );
+
+      allow delete: if isSignedIn() && isEmailVerified()
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /leads/{leadId}/activities/{activityId} {
+      allow get, list: if isSignedIn() && isEmailVerified()
+        && get(/databases/$(database)/documents/leads/$(leadId)).data.ownerId == request.auth.uid;
+
+      allow create: if isSignedIn() && isEmailVerified() && isValidId(activityId)
+        && incoming().keys().hasAll(['ownerId', 'type', 'body', 'actorId', 'createdAt'])
+        && isValidLeadActivity(incoming(), request.auth)
+        && incoming().createdAt == request.time
+        && get(/databases/$(database)/documents/leads/$(leadId)).data.ownerId == request.auth.uid;
+
+      allow update: if false; // Immutable audit trail
+
+      allow delete: if isSignedIn() && isEmailVerified()
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/chats/{chatId} {
+      allow read, get, list: if isOwner(userId) && isEmailVerified();
+      
+      allow create: if isOwner(userId) && isEmailVerified() && isValidId(chatId)
+        && incoming().keys().hasAll(['sender', 'text', 'timestamp', 'createdAt'])
+        && isValidChatMessage(incoming())
+        && incoming().createdAt == request.time;
+        
+      allow update: if false; // Immutable chat message audit trail
+      allow delete: if isOwner(userId) && isEmailVerified();
+    }
+  }
+}

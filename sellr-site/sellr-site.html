@@ -1,0 +1,2370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sellr — AI Sales Engine</title>
+  
+  <!-- Fonts: Bricolage Grotesque, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  
+  <!-- Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <style>
+    /* ------------------------
+       DESIGN SYSTEM & VARIABLES
+       ------------------------ */
+    :root {
+      /* Surfaces — Bold neo-brutalist ivory background */
+      --c-bg:         #FAFAEE; /* Warm ivory cream canvas */
+      --c-s1:         #EBEBDD; /* Slate/cement cream surfaces */
+      --c-s2:         #E1E1D0; 
+      --c-s3:         #D5D5C1;
+      --c-s4:         #CCFF00; /* Hyper Lime */
+      --c-s5:         #FF0055; /* Hyper Pink */
+      --c-border:     #070707; /* Thick ink black outline */
+      --c-border-hi:  #070707;
+
+      /* Text */
+      --c-text:       #070707;
+      --c-muted:      #333333;
+      --c-faint:      #555555;
+      --c-inverse:    #FAFAEE;
+
+      /* Accents */
+      --c-gold:       #0022FF; /* Hyper Blue */
+      --c-gold-hi:    #FF0055; /* Hyper Pink */
+      --c-gold-lo:    #CCFF00; /* Hyper Lime */
+      --c-gold-glow:  rgba(255, 0, 85, 0.15);
+
+      /* Semantic */
+      --c-green:      #00AA55;
+      --c-red:        #FF4400; /* Hyper Orange-Red */
+
+      /* Radius — Sharp, blocky neo-brutalist aesthetics */
+      --r-xs: 0px; --r-sm: 0px; --r-md: 0px; --r-lg: 0px; --r-xl: 0px; --r-full: 9999px;
+
+      /* Easing */
+      --ease: cubic-bezier(0.16,1,0.3,1);
+
+      /* Fluid Type */
+      --t-xs:   clamp(0.7rem,   0.65rem + 0.25vw, 0.8rem);
+      --t-sm:   clamp(0.8rem,   0.75rem + 0.35vw, 0.95rem);
+      --t-base: clamp(0.95rem,  0.9rem + 0.25vw,  1.1rem);
+      --t-lg:   clamp(1.1rem,   1rem + 0.75vw,    1.4rem);
+      --t-xl:   clamp(1.4rem,   1.2rem + 1.25vw,  2rem);
+      --t-2xl:  clamp(2rem,     1.8rem + 2vw,     3.5rem);
+      --t-3xl:  clamp(2.5rem,   2rem + 4vw,       5rem);
+      --t-hero: clamp(3rem,     2.5rem + 6vw,     7rem);
+
+      /* Spacing based on 4px grid */
+      --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px;
+      --s8: 32px; --s10: 40px; --s12: 48px; --s16: 64px; --s20: 80px; --s24: 96px; --s32: 128px;
+
+      /* Layout */
+      --narrow: 640px;
+      --default: 960px;
+      --wide: 1200px;
+
+      /* Fonts */
+      --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+      --font-body: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* ------------------------
+       BASE STYLES & RESET
+       ------------------------ */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: var(--c-bg);
+      color: var(--c-text);
+      font-family: var(--font-body);
+      font-weight: 500;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; transition: all 150ms var(--ease); }
+    ul { list-style: none; }
+    button, input, textarea, select {
+      font-family: inherit; color: inherit; border: none; background: none; outline: none;
+    }
+    textarea { resize: vertical; }
+
+    ::selection {
+      background: var(--c-gold-hi);
+      color: var(--c-bg);
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--c-bg);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--c-text);
+      border: 2px solid var(--c-bg);
+    }
+
+    /* Typography Utilities */
+    .f-display { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: -0.04em; line-height: 0.85; transform: skewX(-1.5deg); margin-left: 2px; }
+    .f-body { font-family: var(--font-body); }
+    .f-mono { font-family: var(--font-mono); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+
+    .t-xs { font-size: var(--t-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; }
+    .t-sm { font-size: var(--t-sm); font-weight: 700; }
+    .t-base { font-size: var(--t-base); font-weight: 500; }
+    .t-lg { font-size: var(--t-lg); font-weight: 800; letter-spacing: -0.02em; text-transform: uppercase; }
+    .t-xl { font-size: var(--t-xl); font-weight: 800; letter-spacing: -0.02em; text-transform: uppercase; }
+    .t-2xl { font-size: var(--t-2xl); font-weight: 800; letter-spacing: -0.03em; }
+    .t-3xl { font-size: var(--t-3xl); font-weight: 800; letter-spacing: -0.04em; }
+    .t-hero { font-size: var(--t-hero); font-weight: 800; letter-spacing: -0.05em; }
+
+    .fw-400 { font-weight: 400; }
+    .fw-500 { font-weight: 700; }
+    .fw-700 { font-weight: 800; }
+    .i { font-style: normal; transform: skewX(-3deg); display: inline-block; }
+
+    .c-text { color: var(--c-text); }
+    .c-muted { color: var(--c-muted); }
+    .c-faint { color: var(--c-faint); }
+    .c-gold { color: var(--c-gold); }
+    .c-gold-hi { color: var(--c-gold-hi); }
+    .c-red { color: var(--c-red); }
+    .c-green { color: var(--c-green); }
+
+    .bg-bg { background-color: var(--c-bg); }
+    .bg-s1 { background-color: var(--c-s1); }
+    .bg-s2 { background-color: var(--c-s2); }
+    .bg-s3 { background-color: var(--c-s3); }
+    
+    .border-b { border-bottom: 3px solid var(--c-border); }
+    .border-t { border-top: 3px solid var(--c-border); }
+    .border-card { 
+      border: 3px solid var(--c-border-hi); 
+      box-shadow: 6px 6px 0px 0px var(--c-border-hi);
+      border-radius: 0px !important;
+      background-color: var(--c-s1);
+    }
+
+    /* Layout Utilities */
+    .container { width: 100%; max-width: var(--default); margin: 0 auto; padding: 0 var(--s6); }
+    .container.narrow { max-width: var(--narrow); }
+    .container.wide { max-width: var(--wide); }
+
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-2 { gap: var(--s2); }
+    .gap-3 { gap: var(--s3); }
+    .gap-4 { gap: var(--s4); }
+    .gap-6 { gap: var(--s6); }
+    .gap-8 { gap: var(--s8); }
+    .gap-12 { gap: var(--s12); }
+    .gap-16 { gap: var(--s16); }
+    
+    .text-center { text-align: center; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .w-full { width: 100%; }
+
+    .py-8 { padding-top: var(--s8); padding-bottom: var(--s8); }
+    .py-16 { padding-top: var(--s16); padding-bottom: var(--s16); }
+    .py-20 { padding-top: var(--s20); padding-bottom: var(--s20); }
+    .py-24 { padding-top: var(--s24); padding-bottom: var(--s24); }
+
+    .br-md { border-radius: 0px; }
+    .br-lg { border-radius: 0px; }
+    .br-xl { border-radius: 0px; }
+    .br-full { border-radius: 0px; }
+
+    /* Components */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: var(--s4) var(--s8); border-radius: 0;
+      font-weight: 800; font-size: var(--t-sm); cursor: pointer;
+      text-transform: uppercase; letter-spacing: 0.1em;
+      border: 3px solid var(--c-border);
+      box-shadow: 6px 6px 0px 0px var(--c-border);
+      transition: all 150ms var(--ease); text-decoration: none;
+    }
+    .btn-gold {
+      background-color: var(--c-gold-lo); color: var(--c-text);
+    }
+    .btn-gold:hover { 
+      background-color: var(--c-gold-hi); 
+      color: var(--c-bg); 
+      transform: translate(-2px, -2px);
+      box-shadow: 8px 8px 0px 0px var(--c-border);
+    }
+    .btn-gold:active {
+      transform: translate(2px, 2px);
+      box-shadow: 4px 4px 0px 0px var(--c-border);
+    }
+    
+    .btn-ghost {
+      border: 3px solid var(--c-border-hi); color: var(--c-text);
+      background-color: var(--c-bg);
+    }
+    .btn-ghost:hover { 
+      background-color: var(--c-gold); 
+      color: var(--c-bg); 
+      transform: translate(-2px, -2px);
+      box-shadow: 8px 8px 0px 0px var(--c-border);
+    }
+    .btn-ghost:active {
+      transform: translate(2px, 2px);
+      box-shadow: 4px 4px 0px 0px var(--c-border);
+    }
+
+    .pill-amber {
+      display: inline-block; background-color: var(--c-gold); color: var(--c-bg);
+      border: 2px solid var(--c-border); border-radius: 0;
+      padding: 6px 14px; font-size: var(--t-xs); font-weight: 800;
+      letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: var(--s4);
+      box-shadow: 3px 3px 0px 0px var(--c-border);
+    }
+
+    .link-amber {
+      color: var(--c-gold); font-size: var(--t-sm); font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      transition: color 150ms ease;
+    }
+    .link-amber:hover { color: var(--c-gold-hi); text-decoration: underline; }
+
+    /* ------------------------
+       NAVIGATION
+       ------------------------ */
+    nav.main-nav {
+      position: sticky; top: 0; z-index: 100; height: 75px;
+      background: var(--c-bg);
+      border-bottom: 4px solid var(--c-border);
+      display: flex; align-items: center; justify-content: center; /* centering wrapper */
+    }
+    .nav-inner { width: 100%; max-width: var(--wide); padding: 0 var(--s6); display: flex; justify-content: space-between; align-items: center; }
+    
+    .logo-container { display: flex; align-items: center; gap: var(--s2); color: var(--c-text); transition: color 200ms var(--ease); }
+    .logo-container:hover { color: var(--c-gold-hi); }
+
+    .nav-links { display: flex; gap: var(--s6); }
+    .nav-links a { color: var(--c-text); font-size: var(--t-xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.15em; padding: 4px 8px; transition: all 150ms ease; }
+    .nav-links a:hover { color: var(--c-bg); background-color: var(--c-gold-hi); outline: 2px solid var(--c-border); }
+    .nav-links a.active { color: var(--c-bg); background-color: var(--c-gold); outline: 3px solid var(--c-border); }
+    
+    .nav-actions { display: flex; gap: var(--s4); align-items: center; }
+    
+    .hamburger { display: none; cursor: pointer; color: var(--c-text); }
+    
+    .mobile-drawer {
+      position: absolute; top: 75px; left: 0; width: 100%;
+      background: var(--c-bg); border-bottom: 4px solid var(--c-border);
+      max-height: 0; overflow: hidden; transition: max-height 300ms var(--ease);
+      display: flex; flex-direction: column;
+      z-index: 99;
+    }
+    .mobile-drawer.open { max-height: 450px; }
+    .mobile-drawer a { padding: var(--s4) var(--s6); border-bottom: 2px solid var(--c-border); color: var(--c-text); font-weight: 800; font-size: var(--t-sm); text-transform: uppercase; letter-spacing: 0.1em; }
+    .mobile-drawer a.active { background-color: var(--c-gold-lo); }
+    .mobile-drawer .drawer-btn { margin: var(--s4) var(--s6); text-align: center; }
+
+    @media (max-width: 900px) {
+      .nav-links { display: none; }
+      .nav-actions .btn-ghost { display: none; }
+      .nav-actions .btn-gold { display: none; }
+      .hamburger { display: block; }
+    }
+
+    /* ------------------------
+       PAGES & ROUTING
+       ------------------------ */
+    .page { display: none; opacity: 0; transform: translateY(10px); }
+    .page.active { 
+      display: block; 
+      animation: pageIn 400ms var(--ease) forwards; 
+    }
+    @keyframes pageIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Intersection Observer Reveals */
+    .reveal { opacity: 0; transform: translateY(16px); transition: opacity 500ms var(--ease), transform 500ms var(--ease); }
+    .reveal.active { opacity: 1; transform: translateY(0); }
+
+    /* ------------------------
+       PAGE 1: HOME
+       ------------------------ */
+    /* Background Glow — Neon artistic visual blocks */
+    .home-bg {
+      position: absolute; top: 0; right: 0; width: 100%; height: 100vh; pointer-events: none; z-index: -1;
+      background: radial-gradient(circle at 80% 20%, rgba(204, 255, 0, 0.4) 0%, transparent 60%),
+                  radial-gradient(circle at 20% 80%, rgba(255, 0, 85, 0.25) 0%, transparent 50%);
+    }
+
+    /* Hero Setup */
+    .hero-split {
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: var(--s12);
+      min-height: 90vh; align-items: center; padding-top: var(--s12); padding-bottom: var(--s12);
+    }
+    @media (max-width: 960px) {
+      .hero-split { grid-template-columns: 1fr; text-align: left; min-height: auto; padding-top: var(--s16); }
+    }
+    
+    /* 3D App Card */
+    .hero-perspective { perspective: 1200px; }
+    .hero-card {
+      background: var(--c-bg); 
+      border: 4px solid var(--c-border); 
+      border-radius: 0px;
+      box-shadow: 12px 12px 0px 0px var(--c-border);
+      padding: var(--s6); transform: rotateY(-3deg) rotateX(1deg);
+      transition: all 300ms var(--ease); transform-style: preserve-3d;
+      will-change: transform;
+    }
+    .hero-card:hover {
+      transform: rotateY(0deg) rotateX(0deg) translate(-4px, -4px);
+      box-shadow: 16px 16px 0px 0px var(--c-border);
+    }
+    .hero-card-header { display: flex; align-items: center; justify-content: center; position: relative; margin-bottom: var(--s5); padding-bottom: var(--s2); border-bottom: 2px solid var(--c-border); }
+    .mac-dots { position: absolute; left: 0; display: flex; gap: 6px; }
+    .mac-dot { width: 12px; height: 12px; border: 2px solid var(--c-border); border-radius: 50%; }
+    .dot-r { background: var(--c-gold-hi); } .dot-y { background: var(--c-gold-lo); } .dot-g { background: var(--c-gold); }
+    
+    .h-input-box { 
+      background: var(--c-s1); 
+      border: 3px solid var(--c-border); 
+      border-radius: 0px; 
+      padding: var(--s4); 
+      display: flex; align-items: center; color: var(--c-text); font-family: var(--font-mono); font-size: var(--t-xs); font-weight: 700; margin-bottom: var(--s4); 
+    }
+    .cursor-blink { display: inline-block; width: 6px; height: 14px; background: var(--c-gold); margin-left: 4px; animation: blink 1s step-end infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .h-result-card { 
+      background: var(--c-gold-lo); 
+      border: 3px solid var(--c-border); 
+      border-radius: 0px; 
+      padding: var(--s4); margin-bottom: var(--s4); opacity: 0; display: flex; gap: var(--s3); align-items: flex-start; 
+      box-shadow: 4px 4px 0px 0px var(--c-border);
+    }
+    .h-rc-icon { color: var(--c-text); flex-shrink: 0; }
+    .h-rc-1 { animation: fadeSlideUp 0.8s var(--ease) forwards; animation-delay: 1.2s; }
+    .h-rc-2 { animation: fadeSlideUp 0.8s var(--ease) forwards; animation-delay: 1.8s; background-color: var(--c-s1); }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .h-btn-disabled { 
+      width: 100%; background: var(--c-text); color: var(--c-bg); text-align: center; padding: var(--s4); border-radius: 0px; border: 3px solid var(--c-border); font-weight: 800; font-size: var(--t-sm); text-transform: uppercase; margin-top: var(--s4); pointer-events: none; 
+      box-shadow: 4px 4px 0px 0px var(--c-border);
+    }
+
+    .scroll-indicator { position: absolute; bottom: 35px; left: 50%; transform: translateX(-50%); animation: bounce 1.6s ease-in-out infinite; color: var(--c-text); }
+    @keyframes bounce { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 8px); } }
+
+    /* Logo Bar */
+    .logo-bar-logos { display: flex; justify-content: center; align-items: center; gap: var(--s12); flex-wrap: wrap; margin-top: var(--s8); }
+    .lb-logo { font-family: var(--font-display); font-weight: 800; font-size: var(--t-xl); color: var(--c-text); opacity: 0.95; letter-spacing: -0.04em; text-transform: uppercase; border: 3px solid var(--c-border); padding: 6px 16px; background: var(--c-bg); box-shadow: 4px 4px 0px 0px var(--c-border); transform: rotate(-1deg); }
+    .lb-logo:nth-child(even) { transform: rotate(1.5deg); background: var(--c-gold-lo); }
+
+    /* Numbered Steps */
+    .step-grid { 
+      display: grid; grid-template-columns: 80px 1fr; align-items: flex-start; margin-bottom: var(--s10); gap: var(--s6); 
+      border: 3px solid var(--c-border); padding: var(--s8); background: var(--c-bg); box-shadow: 6px 6px 0px 0px var(--c-border);
+    }
+    .step-grid:nth-child(even) {
+      background: var(--c-s1);
+    }
+    
+    /* Infinite Ticker */
+    .ticker-wrap { width: 100%; overflow: hidden; background: var(--c-gold-hi); border-y: 4px solid var(--c-border); padding: var(--s8) 0; transform: rotate(-1.5deg) scale(1.03); box-shadow: 0px 8px 0px 0px var(--c-border); margin: var(--s12) 0; z-index: 5; position: relative; }
+    .ticker-inner { display: flex; width: max-content; animation: ticker-scroll 25s linear infinite; gap: var(--s6); }
+    @keyframes ticker-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+    .tag-chip { border: 3px solid var(--c-border); border-radius: 0px; padding: var(--s3) var(--s6); font-weight: 800; font-size: var(--t-base); white-space: nowrap; background: var(--c-bg); color: var(--c-text); box-shadow: 4px 4px 0px 0px var(--c-border); }
+
+    /* Problem/Solution Alternating */
+    .ps-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s10); align-items: stretch; margin-bottom: var(--s16); }
+    @media(max-width: 768px) { .ps-row { grid-template-columns: 1fr; gap: var(--s8); } }
+    .ps-pain { color: var(--c-text); background: var(--c-bg); opacity: 0.75; text-decoration: line-through; text-decoration-color: var(--c-red); text-decoration-thickness: 3px; }
+    .ps-gain { color: var(--c-text); font-weight: 700; }
+
+    /* Social Proof Cards */
+    .stat-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s8); margin-bottom: var(--s12); border-bottom: 4px solid var(--c-border); padding-bottom: var(--s12); }
+    @media(max-width: 640px) { .stat-cards { grid-template-columns: 1fr; text-align: center; } }
+    
+    .testimonial-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s8); }
+    @media(max-width: 768px) { .testimonial-grid { grid-template-columns: 1fr; } }
+    .testi-card { 
+      background: var(--c-gold-lo); 
+      border: 4px solid var(--c-border); 
+      border-radius: 0px; 
+      padding: var(--s8); 
+      box-shadow: 8px 8px 0px 0px var(--c-border);
+    }
+    .testi-card:nth-child(even) {
+      background: var(--c-bg);
+    }
+    .avatar-circle { width: 44px; height: 44px; border-radius: 0px; background: var(--c-text); color: var(--c-bg); border: 3px solid var(--c-border); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: var(--t-sm); }
+
+    /* ------------------------
+       PAGE 2: ABOUT
+       ------------------------ */
+    .founder-split { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: var(--s12); align-items: start; margin-top: var(--s16); }
+    @media(max-width: 768px) { .founder-split { grid-template-columns: 1fr; } }
+    .founder-img { background: var(--c-gold-lo); border-radius: 0px; aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 4px solid var(--c-border); box-shadow: 10px 10px 0px 0px var(--c-border); }
+    
+    .values-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s8); margin-top: var(--s16); }
+    @media(max-width: 768px) { .values-grid { grid-template-columns: 1fr; } }
+    .value-card { background: var(--c-bg); border: 3px solid var(--c-border); border-radius: 0px; padding: var(--s8); box-shadow: 6px 6px 0px 0px var(--c-border); }
+    .value-card:nth-child(even) { background-color: var(--c-s1); }
+
+    /* ------------------------
+       PAGE 3: MISSION
+       ------------------------ */
+    .manifesto-body p { margin-bottom: var(--s8); font-size: var(--t-lg); line-height: 1.6; color: var(--c-text); }
+    .pull-quote { border-left: 8px solid var(--c-gold-hi); background: var(--c-gold-lo); padding: var(--s8); margin: var(--s10) 0; border: 3px solid var(--c-border); border-left: 10px solid var(--c-border); box-shadow: 6px 6px 0px 0px var(--c-border); }
+    .beliefs-list { margin-top: var(--s10); }
+    .beliefs-list li { display: flex; gap: var(--s4); align-items: flex-start; margin-bottom: var(--s6); font-size: var(--t-lg); font-weight: 700; }
+
+    /* ------------------------
+       PAGE 4: FOR BUILDERS
+       ------------------------ */
+    .persona-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s8); margin-top: var(--s12); margin-bottom: var(--s20); }
+    @media(max-width: 768px) { .persona-grid { grid-template-columns: 1fr; } }
+    .persona-card { background: var(--c-bg); border: 3px solid var(--c-border); border-radius: 0px; padding: var(--s8); box-shadow: 6px 6px 0px 0px var(--c-border); }
+    .persona-card:hover { transform: translateY(-4px); transition: transform 0.2s var(--ease); }
+
+    .feature-row { display: grid; grid-template-columns: 1fr 1.1fr; gap: var(--s12); align-items: center; margin-bottom: var(--s20); border-bottom: 3px dashed var(--c-border); padding-bottom: var(--s12); }
+    .feature-row.flip { direction: rtl; }
+    .feature-row.flip > * { direction: ltr; }
+    @media(max-width: 768px) { .feature-row { grid-template-columns: 1fr; } .feature-row.flip { direction: ltr; } }
+    .feature-mockup { background: var(--c-s1); border: 3px solid var(--c-border); border-radius: 0px; padding: var(--s8); aspect-ratio: 4/3; box-shadow: 8px 8px 0px 0px var(--c-border); }
+
+    /* ------------------------
+       PAGE 5: PROCESS
+       ------------------------ */
+    .timeline { position: relative; max-width: var(--wide); margin: var(--s16) auto; padding: var(--s4) 0; }
+    .timeline::before { content: ''; position: absolute; width: 4px; background: var(--c-border); top: 0; bottom: 0; left: 50%; transform: translateX(-50%); }
+    .tl-node { position: relative; width: 50%; padding: var(--s4) var(--s10); margin-bottom: var(--s12); }
+    .tl-node:nth-child(odd) { left: 0; text-align: right; }
+    .tl-node:nth-child(even) { left: 50%; text-align: left; }
+    .tl-circle { position: absolute; top: var(--s4); width: 44px; height: 44px; background: var(--c-gold-lo); border: 3px solid var(--c-border); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-family: var(--font-display); z-index: 2; font-weight: 800; font-size: 16px; color: var(--c-text); box-shadow: 3px 3px 0px 0px var(--c-border); }
+    .tl-node:nth-child(odd) .tl-circle { right: -22px; }
+    .tl-node:nth-child(even) .tl-circle { left: -22px; }
+    .tl-mock { border-radius: 0px; border: 3px solid var(--c-border); display: inline-block; width: 100%; max-width: 320px; margin-top: var(--s4); text-align: left; }
+    
+    @media(max-width: 768px) {
+      .timeline::before { left: 24px; }
+      .tl-node { width: 100%; left: 0 !important; text-align: left !important; padding-left: 64px !important; padding-right: 0 !important; }
+      .tl-node .tl-circle { left: 6px !important; right: auto !important; }
+    }
+
+    .faq-item { border-bottom: 3px solid var(--c-border); }
+    .faq-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: var(--s6) 0; cursor: pointer; text-align: left; font-weight: 800; font-size: var(--t-base); text-transform: uppercase; }
+    .faq-icon { transition: transform 0.3s var(--ease); color: var(--c-gold-hi); }
+    .faq-answer { max-height: 0; overflow: hidden; transition: max-height 0.3s var(--ease); color: var(--c-muted); }
+    .faq-answer-inner { padding-bottom: var(--s6); font-size: var(--t-base); font-weight: 500; }
+    .faq-item.open .faq-icon { transform: rotate(45deg); }
+    .faq-item.open .faq-answer { max-height: 200px; }
+
+    /* ------------------------
+       PAGE 6: BLOG
+       ------------------------ */
+    .blog-featured { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: var(--s8); background: var(--c-gold-lo); border: 4px solid var(--c-border); border-radius: 0px; padding: var(--s10); margin-bottom: var(--s12); box-shadow: 10px 10px 0px 0px var(--c-border); }
+    @media(max-width: 768px) { .blog-featured { grid-template-columns: 1fr; padding: var(--s6); } }
+    .blog-deco { background: var(--c-bg); border-radius: 0px; border: 3px solid var(--c-border); display: flex; align-items: center; justify-content: center; }
+    
+    .blog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s8); margin-bottom: var(--s16); }
+    .blog-card { background: var(--c-bg); border: 3px solid var(--c-border); border-radius: 0px; padding: var(--s6); transition: all 180ms ease; display: flex; flex-direction: column; box-shadow: 6px 6px 0px 0px var(--c-border); }
+    .blog-card:hover { border-color: var(--c-border-hi); transform: translate(-2px, -2px); box-shadow: 8px 8px 0px 0px var(--c-border); }
+    .blog-card-badge { align-self: flex-start; background: var(--c-gold-hi); color: var(--c-bg); border: 2px solid var(--c-border); padding: 2px 10px; border-radius: 0px; font-size: 0.75rem; font-weight: 800; margin-bottom: var(--s4); text-transform: uppercase; }
+    
+    .newsletter-box { background: var(--c-s1); border: 3px solid var(--c-border); border-radius: 0px; padding: var(--s10); text-align: center; box-shadow: 8px 8px 0px 0px var(--c-border); }
+    .nl-form { display: flex; gap: var(--s3); max-width: 450px; margin: var(--s6) auto 0; flex-wrap: wrap; }
+    .nl-input { flex: 1; background: var(--c-bg); border: 3px solid var(--c-border); padding: var(--s4); border-radius: 0px; color: var(--c-text); font-weight: 700; width: 100%; }
+    .nl-input:focus { border-color: var(--c-gold-hi); background-color: var(--c-bg); }
+
+    /* ------------------------
+       PAGE 7: CONTACT
+       ------------------------ */
+    .contact-form { background: var(--c-bg); border: 4px solid var(--c-border); border-radius: 0px; padding: var(--s10); margin-top: var(--s8); box-shadow: 10px 10px 0px 0px var(--c-border); }
+    @media(max-width: 640px) { .contact-form { padding: var(--s6); } }
+    .form-group { margin-bottom: var(--s6); }
+    .form-label { display: block; font-size: var(--t-sm); color: var(--c-text); margin-bottom: var(--s2); font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+    .form-input { width: 100%; background: var(--c-s1); border: 3px solid var(--c-border); border-radius: 0px; padding: var(--s4); color: var(--c-text); font-size: var(--t-base); font-weight: 700; transition: all 200ms ease; }
+    .form-input:focus { border-color: var(--c-gold-hi); background-color: var(--c-bg); }
+    
+    .contact-alt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s6); margin-top: var(--s12); }
+    @media(max-width: 640px) { .contact-alt-grid { grid-template-columns: 1fr; } }
+    .alt-card { background: var(--c-bg); border: 3px solid var(--c-border); border-radius: 0px; padding: var(--s6); text-align: center; box-shadow: 6px 6px 0px 0px var(--c-border); }
+
+    /* ------------------------
+       PAGE 8: APP PREVIEW
+       ------------------------ */
+    .app-preview-frame {
+      background: var(--c-bg); border: 4px solid var(--c-border); border-radius: 0px;
+      box-shadow: 12px 12px 0px 0px var(--c-border);
+      overflow: hidden; margin: var(--s12) 0; display: flex; flex-direction: column;
+      aspect-ratio: 16/10;
+    }
+    .app-top { height: 52px; border-bottom: 3px solid var(--c-border); display: flex; align-items: center; padding: 0 var(--s6); justify-content: space-between; background-color: var(--c-s1); }
+    .app-body { display: flex; flex: 1; }
+    .app-side { width: 68px; border-right: 3px solid var(--c-border); display: flex; flex-direction: column; align-items: center; padding-top: var(--s4); gap: var(--s6); background-color: var(--c-s1); }
+    .app-side-icon { color: var(--c-muted); }
+    .app-side-icon.active { color: var(--c-gold-hi); }
+    .app-main { flex: 1; display: grid; grid-template-columns: 1fr 1.5fr; }
+    .app-panel-l { border-right: 3px solid var(--c-border); padding: var(--s8); display: flex; flex-direction: column; gap: var(--s6); background-color: var(--c-bg); }
+    .app-panel-r { padding: var(--s8); background: var(--c-bg); position: relative; }
+    .app-mock-input { background: var(--c-s1); border: 3px solid var(--c-border); border-radius: 0px; padding: var(--s4); font-family: var(--font-mono); font-size: var(--t-xs); color: var(--c-text); font-weight: 700; }
+    .app-mock-file { border: 3px dashed var(--c-border); border-radius: 0px; padding: var(--s5); display: flex; align-items: center; gap: var(--s3); color: var(--c-text); background-color: var(--c-bg); font-weight: 700; }
+    .app-mock-status { display: flex; gap: var(--s2); } .app-mock-status-bar { height: 8px; flex: 1; background: var(--c-gold); border: 2px solid var(--c-border); border-radius: 0px; }
+    .app-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); margin-bottom: var(--s12); }
+    .app-grid-card { background: var(--c-s1); border: 3px solid var(--c-border); border-radius: 0px; padding: var(--s4); height: 120px; box-shadow: 4px 4px 0px 0px var(--c-border); }
+    
+    .callout-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s8); margin-bottom: var(--s16); }
+    @media(max-width: 768px) { .callout-grid { grid-template-columns: 1fr; } .app-preview-frame { aspect-ratio: 4/5; } .app-main { grid-template-columns: 1fr; } .app-panel-l { border-bottom: 3px solid var(--c-border); border-right: none; } }
+
+    /* ------------------------
+       FOOTER
+       ------------------------ */
+    footer { background: var(--c-bg); border-top: 5px solid var(--c-border); padding: var(--s16) 0 var(--s10); margin-top: auto; }
+    .footer-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: start; }
+    @media(max-width: 640px) { .footer-grid { grid-template-columns: 1fr; gap: var(--s8); text-align: center; } .footer-grid > * { justify-content: center !important; } }
+    .f-col-center { display: flex; flex-direction: column; align-items: center; gap: var(--s3); }
+    .f-col-right { display: flex; justify-content: flex-end; gap: var(--s4); }
+    
+  </style>
+</head>
+<body>
+
+  <!-- NAVIGATION -->
+  <nav class="main-nav">
+    <div class="nav-inner">
+      <a href="#home" class="logo-container">
+        <div style="width:32px; height:32px; background:var(--c-gold); display:flex; align-items:center; justify-content:center; color:white; font-weight:900; transform:skewX(-12deg); font-size:16px; font-family:var(--font-display); letter-spacing:-0.05em; padding-right:2px;">S</div>
+        <span style="font-family: var(--font-display); font-weight: 900; font-size: 20px; text-transform: uppercase; letter-spacing: -0.05em; transform: skewX(-2deg);">Sellr.OS</span>
+      </a>
+      
+      <div class="nav-links">
+        <a href="#home">Home</a>
+        <a href="#about">About</a>
+        <a href="#mission">Mission</a>
+        <a href="#for-builders">For Builders</a>
+        <a href="#process">Process</a>
+        <a href="#blog">Blog</a>
+        <a href="#contact">Contact</a>
+      </div>
+
+      <div class="nav-actions">
+        <a href="#dashboard-preview" class="btn btn-ghost" style="padding: 6px 16px;">Log in</a>
+        <a href="#dashboard-preview" class="btn btn-gold" style="padding: 6px 16px;">Start free &rarr;</a>
+        <i data-lucide="menu" class="hamburger" id="navToggle"></i>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MOBILE DRAWER -->
+  <div class="mobile-drawer" id="mobileDrawer">
+    <a href="#home">Home</a>
+    <a href="#about">About</a>
+    <a href="#mission">Mission</a>
+    <a href="#for-builders">For Builders</a>
+    <a href="#process">Process</a>
+    <a href="#blog">Blog</a>
+    <a href="#contact">Contact</a>
+    <div class="drawer-btn">
+      <a href="#dashboard-preview" class="btn btn-gold w-full">Start free &rarr;</a>
+    </div>
+  </div>
+
+  <main>
+    <!-- ============================================== -->
+    <!-- PAGE: HOME                                     -->
+    <!-- ============================================== -->
+    <section id="page-home" class="page">
+      <div class="home-bg"></div>
+      
+      <!-- 1. Hero -->
+      <div class="container relative">
+        <div class="hero-split">
+          <!-- Text -->
+          <div>
+            <div class="pill-amber">AI Sales Engine</div>
+            <h1 class="f-display t-3xl c-text" style="font-weight: 400; line-height:1.05;">
+              Sell anything.<br>
+              <span class="i c-gold">To anyone.</span>
+            </h1>
+            <h2 class="f-body fw-700 t-xl c-muted" style="letter-spacing: -0.02em; margin-bottom: var(--s6); margin-top: 4px;">Automatically.</h2>
+            
+            <p class="f-body t-base c-muted" style="max-width: 46ch; margin-bottom: var(--s8);">
+              Drop your files, paste your URL, or just describe what you're selling. Sellr reads your brand, builds your target audience, and launches your cold email and social campaigns — without a growth team.
+            </p>
+            
+            <div class="flex gap-3" style="flex-wrap: wrap;">
+              <a href="#dashboard-preview" class="btn btn-gold">Start free &rarr;</a>
+              <a href="#process" class="btn btn-ghost">See how it works</a>
+            </div>
+            <p class="f-body t-xs c-faint" style="margin-top: var(--s5);">No credit card &middot; 5-minute setup &middot; 500+ founders using Sellr</p>
+          </div>
+          
+          <!-- Perspective Card -->
+          <div class="hero-perspective">
+            <div class="hero-card hero-preview-card">
+              <div class="hero-card-header">
+                <div class="mac-dots">
+                  <div class="mac-dot dot-r"></div>
+                  <div class="mac-dot dot-y"></div>
+                  <div class="mac-dot dot-g"></div>
+                </div>
+                <div class="f-mono t-xs c-faint">Sellr — Analyze Offer</div>
+              </div>
+              
+              <div class="h-input-box">
+                https://yourproduct.com<span class="cursor-blink"></span>
+              </div>
+              
+              <div class="h-result-card h-rc-1">
+                <i data-lucide="zap" class="h-rc-icon" width="20" height="20"></i>
+                <div>
+                  <div class="fw-700 t-sm c-text">Brand Voice Extracted</div>
+                  <div class="t-xs c-muted" style="margin-top: 4px;">Casual, technical, founder-led.</div>
+                </div>
+              </div>
+              
+              <div class="h-result-card h-rc-2">
+                <i data-lucide="target" class="h-rc-icon" width="20" height="20"></i>
+                <div>
+                  <div class="fw-700 t-sm c-text">Core Offer Understood</div>
+                  <div class="t-xs c-muted" style="margin-top: 4px;">B2B design system templates for early stage SaaS.</div>
+                </div>
+              </div>
+
+              <div class="h-btn-disabled">Build Audience &rarr;</div>
+            </div>
+          </div>
+        </div>
+
+        <i data-lucide="chevrons-down" class="scroll-indicator"></i>
+      </div>
+
+      <!-- 2. Logo Bar -->
+      <div class="bg-s1 border-t border-b py-8 reveal">
+        <div class="container">
+          <div class="t-xs c-faint text-center" style="letter-spacing: 0.1em; text-transform: uppercase;">Trusted by independent founders and teams</div>
+          <div class="logo-bar-logos">
+            <div class="lb-logo">NovaCo</div>
+            <div class="lb-logo">PulseStack</div>
+            <div class="lb-logo">Driftly</div>
+            <div class="lb-logo">Kairo</div>
+            <div class="lb-logo">Tessera</div>
+            <div class="lb-logo">Vanta Labs</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. How it Works -->
+      <div class="container py-24">
+        <div class="pill-amber reveal">HOW IT WORKS</div>
+        <h2 class="f-display t-2xl c-text reveal" style="margin-bottom: var(--s12);">Three steps from zero to campaign.</h2>
+        
+        <!-- Step 1 -->
+        <div class="step-grid reveal delay-1">
+          <div class="f-display t-2xl c-faint">01</div>
+          <div>
+            <h3 class="fw-700 t-lg c-text">Data Ingestion & Semantic Parsing</h3>
+            <p class="c-muted t-base" style="margin-top: 4px;">Drop your product files, paste your URL, or pass your repository documentation. Our parsing engine uses advanced Natural Language Processing (NLP) to structure your proprietary data into a queryable semantic knowledge base. It reads code comments, API specs, and landing page copy with equal precision.</p>
+          </div>
+        </div>
+        <!-- Step 2 -->
+        <div class="step-grid reveal delay-2">
+          <div class="f-display t-2xl c-faint">02</div>
+          <div>
+            <h3 class="fw-700 t-lg c-text">Deterministic Audience Generation</h3>
+            <p class="c-muted t-base" style="margin-top: 4px;">We bypass manual heuristics. The engine runs A/B audience hypotheses—mapping specific technographics, industry verticals, and operational pain points across our vast graph dataset. You get verifiable, high-intent cohorts—ready to index and test immediately without human guesswork.</p>
+          </div>
+        </div>
+        <!-- Step 3 -->
+        <div class="step-grid reveal delay-3">
+          <div class="f-display t-2xl c-faint">03</div>
+          <div>
+            <h3 class="fw-700 t-lg c-text">Multi-modal Campaign Execution</h3>
+            <p class="c-muted t-base" style="margin-top: 4px;">The final node triggers an automated campaign layer. Highly personalized cold email sequences, dynamic social payloads, and targeted outreach pipelines are drafted. Execute locally, trigger webhooks to your CI/CD pipeline, or push directly via our partner APIs (SendGrid, Resend Space).</p>
+          </div>
+        </div>
+
+        <!-- NEW: Architecture Deep Dive -->
+        <div class="reveal mt-20 border-t border-cardpt-16" style="margin-top: var(--s24); padding-top: var(--s16); border-top: 1px solid var(--c-border);">
+          <div class="pill-amber mb-8 mt-12">INFRASTRUCTURE LAYER</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-12" style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--s16); align-items: start;">
+             <div>
+                <h3 class="f-display t-xl c-text mb-4" style="margin-bottom: var(--s6);">Optimized for Developer Speed and Latency.</h3>
+                <p class="c-muted t-base mb-6" style="margin-bottom: var(--s6);">Sellr isn't just a wrapper. We maintain a high-performance orchestration layer designed to execute multiple LLM calls concurrently, minimizing overhead and returning audience profiles in milliseconds. Your growth stack should be as performant as your backend infrastructure.</p>
+                <div class="f-mono t-xs c-gold p-4 bg-s2 border-card br-md">
+                   > PING api.sellr.os/v1/analyze<br>
+                   > LATENCY: 240ms<br>
+                   > STATUS: OK (V4.2.1 ACTIVE)
+                </div>
+             </div>
+             <div>
+               <ul class="flex-col gap-6" style="display: flex; flex-direction: column; gap: var(--s6);">
+                  <li class="flex items-start gap-4" style="display: flex; gap: var(--s4); align-items: flex-start;">
+                    <div style="background:var(--c-s2); border:1px solid var(--c-border); padding:var(--s3); border-radius:var(--r-md);"><i data-lucide="server" class="c-gold" width="20"></i></div>
+                    <div>
+                      <h4 class="fw-700 t-base c-text">RESTful API Availability</h4>
+                      <p class="c-muted t-sm mt-1">Integrate our audience-generation logic directly into your own applications using our documented OpenAPI spec endpoints.</p>
+                    </div>
+                  </li>
+                  <li class="flex items-start gap-4" style="display: flex; gap: var(--s4); align-items: flex-start;">
+                    <div style="background:var(--c-s2); border:1px solid var(--c-border); padding:var(--s3); border-radius:var(--r-md);"><i data-lucide="shield" class="c-gold" width="20"></i></div>
+                    <div>
+                      <h4 class="fw-700 t-base c-text">SOC2 & Enterprise Grade Security</h4>
+                      <p class="c-muted t-sm mt-1">Your proprietary product data is never used to train public models. We utilize zero-retention policies on our generation nodes.</p>
+                    </div>
+                  </li>
+               </ul>
+             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Infinite Ticker -->
+      <div class="ticker-wrap reveal">
+        <div class="ticker-inner">
+          <div class="tag-chip">Digital Products</div>
+          <div class="tag-chip">Consulting</div>
+          <div class="tag-chip">Online Courses</div>
+          <div class="tag-chip">Physical Goods</div>
+          <div class="tag-chip">SaaS</div>
+          <div class="tag-chip">Coaching</div>
+          <div class="tag-chip">Done-for-You Services</div>
+          <div class="tag-chip">Memberships</div>
+          <div class="tag-chip">Templates</div>
+          <div class="tag-chip">Events</div>
+          <div class="tag-chip">Communities</div>
+          <div class="tag-chip">Newsletters</div>
+          <!-- Duplicate for scroll -->
+          <div class="tag-chip">Digital Products</div>
+          <div class="tag-chip">Consulting</div>
+          <div class="tag-chip">Online Courses</div>
+          <div class="tag-chip">Physical Goods</div>
+          <div class="tag-chip">SaaS</div>
+          <div class="tag-chip">Coaching</div>
+          <div class="tag-chip">Done-for-You Services</div>
+          <div class="tag-chip">Memberships</div>
+          <div class="tag-chip">Templates</div>
+          <div class="tag-chip">Events</div>
+          <div class="tag-chip">Communities</div>
+          <div class="tag-chip">Newsletters</div>
+        </div>
+      </div>
+
+      <!-- 5. Problem -> Solution -->
+      <div class="container py-24">
+        <div class="pill-amber reveal">WHAT CHANGES WHEN YOU USE SELLR</div>
+        
+        <div class="ps-row reveal" style="margin-top: var(--s12);">
+          <div class="bg-bg border-card br-lg p-6" style="padding: var(--s8);">
+            <div class="f-display i t-xl c-text mb-4" style="margin-bottom: var(--s6);">Legacy Constraints</div>
+            <ul>
+              <li class="flex items-center gap-3 ps-pain" style="margin-bottom: var(--s3);"><i data-lucide="x" class="c-red" width="16"></i> Writing cold emails from scratch with no context</li>
+              <li class="flex items-center gap-3 ps-pain" style="margin-bottom: var(--s3);"><i data-lucide="x" class="c-red" width="16"></i> Guessing ICPs (Ideal Customer Profiles) based on hunches</li>
+              <li class="flex items-center gap-3 ps-pain" style="margin-bottom: var(--s3);"><i data-lucide="x" class="c-red" width="16"></i> Paying a growth agency $5k/mo for manual A/B testing</li>
+              <li class="flex items-center gap-3 ps-pain" style="margin-bottom: var(--s3);"><i data-lucide="x" class="c-red" width="16"></i> Managing fragmented CSV lists and outdated CRMs</li>
+              <li class="flex items-center gap-3 ps-pain"><i data-lucide="x" class="c-red" width="16"></i> Low deliverability due to static, un-personalized content</li>
+            </ul>
+          </div>
+          <div class="bg-s2 border-card br-lg p-6" style="padding: var(--s8); position: relative; overflow: hidden;">
+            <div class="absolute" style="top:-20px; right:-20px; width:100px; height:100px; background: var(--c-gold-glow); filter:blur(40px); border-radius:50%;"></div>
+            <div class="f-display i t-xl c-gold mb-4" style="margin-bottom: var(--s6);">The Sellr.OS Protocol</div>
+            <ul>
+              <li class="flex items-center gap-3 ps-gain" style="margin-bottom: var(--s3);"><i data-lucide="check" class="c-gold" width="16"></i> AI compiles a dynamic 3-step sequence from structured inputs</li>
+              <li class="flex items-center gap-3 ps-gain" style="margin-bottom: var(--s3);"><i data-lucide="check" class="c-gold" width="16"></i> Two deterministic A/B audience graph profiles built immediately</li>
+              <li class="flex items-center gap-3 ps-gain" style="margin-bottom: var(--s3);"><i data-lucide="check" class="c-gold" width="16"></i> Automate your entire outbound layer via headless API integrations</li>
+              <li class="flex items-center gap-3 ps-gain" style="margin-bottom: var(--s3);"><i data-lucide="check" class="c-gold" width="16"></i> Unified lead graphs updated in real-time based on syntax analysis</li>
+              <li class="flex items-center gap-3 ps-gain"><i data-lucide="check" class="c-gold" width="16"></i> Variable injection ensures infinite sequence permutation for inbox health</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Social Proof -->
+      <div class="bg-s2 py-20 w-full reveal">
+        <div class="container">
+          <div class="stat-cards" id="stats-section">
+            <div>
+              <div class="f-display t-2xl c-text"><span class="stat-num" data-target="500">0</span>+</div>
+              <div class="t-sm c-muted mt-2">founders</div>
+            </div>
+            <div>
+              <div class="f-display t-2xl c-text">$<span class="stat-num" data-target="2.4" data-decimals="1">0</span>M</div>
+              <div class="t-sm c-muted mt-2">in sales generated</div>
+            </div>
+            <div>
+              <div class="f-display t-2xl c-text"><span class="stat-num" data-target="4.8" data-decimals="1">0</span>&starf;</div>
+              <div class="t-sm c-muted mt-2">average rating</div>
+            </div>
+          </div>
+          
+          <div class="testimonial-grid">
+            <div class="testi-card">
+              <p class="f-display i t-base c-text" style="font-size: 1.25rem;">"I went from 'I have no idea who my customer is' to having two live email campaigns in under an hour."</p>
+              <div class="flex items-center gap-3" style="margin-top: var(--s6);">
+                <div class="avatar-circle">JM</div>
+                <div>
+                  <div class="fw-700 t-sm c-text">Jordan Mills</div>
+                  <div class="t-xs c-muted">Solo Founder</div>
+                </div>
+              </div>
+            </div>
+            <div class="testi-card">
+              <p class="f-display i t-base c-text" style="font-size: 1.25rem;">"The audience builder alone saved me 3 weeks of research. The campaigns it wrote were better than what my last agency delivered."</p>
+              <div class="flex items-center gap-3" style="margin-top: var(--s6);">
+                <div class="avatar-circle">PT</div>
+                <div>
+                  <div class="fw-700 t-sm c-text">Priya T.</div>
+                  <div class="t-xs c-muted">Indie Consultant</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 1: Developer Use Cases -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="pill-amber mb-4">USE CASES</div>
+        <h2 class="f-display t-xl c-text mb-6">Programmatic Lead Generation.</h2>
+        <p class="c-muted t-base mb-12 max-w-[800px]">Whether you are a sole proprietor releasing an API, or a DevOps team launching a managed infrastructure product, our deterministic graph routing is optimized for technical audiences.</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--s6);">
+           <div class="p-6 bg-s2 border-card br-lg hover:border-text transition-colors">
+              <h4 class="fw-700 t-base c-gold mb-2">For Open Source Founders</h4>
+              <p class="t-sm c-muted">Target Enterprise Architects dealing with scale bottlenecks. We analyze your repo commits and extract the exact commercial proposition. No marketing speak.</p>
+           </div>
+           <div class="p-6 bg-s2 border-card br-lg hover:border-text transition-colors">
+              <h4 class="fw-700 t-base c-gold mb-2">For ML/AI Engineers</h4>
+              <p class="t-sm c-muted">Selling complex vector-search or infrastructure pipelines. We generate audience segments based on intent signals like "migrating from Langchain" or "high-latency RAG issues".</p>
+           </div>
+           <div class="p-6 bg-s2 border-card br-lg hover:border-text transition-colors">
+              <h4 class="fw-700 t-base c-gold mb-2">For DevTool Creators</h4>
+              <p class="t-sm c-muted">Bypass the noise and reach Staff Engineers directly. Our outbound generation utilizes high-context, low-friction technical syntax that engineers actually want to read.</p>
+           </div>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 2: Technical Specifications -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="pill-amber mb-4">SPECIFICATIONS</div>
+        <h2 class="f-display t-xl c-text mb-6">Architecture & Performance Benchmarks.</h2>
+        <p class="c-muted t-base mb-12 max-w-[800px]">Built for low-latency processing and high-throughput semantic resolution. Sellr is a data pipeline dressed as an application.</p>
+        <div class="bg-s1 border-card br-xl p-8 overflow-hidden relative" style="overflow-x: auto;">
+           <table style="width: 100%; border-collapse: collapse; text-align: left;" class="f-mono t-sm c-text">
+             <thead>
+               <tr style="border-bottom: 1px solid var(--c-border); color: var(--c-muted);">
+                 <th class="py-4 font-bold" style="padding-bottom: 16px;">Component</th>
+                 <th class="py-4 font-bold" style="padding-bottom: 16px;">Infrastructure Stack</th>
+                 <th class="py-4 font-bold" style="padding-bottom: 16px;">Benchmark / SLA</th>
+               </tr>
+             </thead>
+             <tbody>
+               <tr style="border-bottom: 1px solid var(--c-border-hi);">
+                 <td class="py-4" style="padding: 16px 0;">Vector Generation Array</td>
+                 <td class="py-4 c-muted" style="padding: 16px 0;">Ollama / Custom Embeddings</td>
+                 <td class="py-4 c-gold" style="padding: 16px 0;">Sub-150ms indexing latency</td>
+               </tr>
+               <tr style="border-bottom: 1px solid var(--c-border-hi);">
+                 <td class="py-4" style="padding: 16px 0;">Semantic Router</td>
+                 <td class="py-4 c-muted" style="padding: 16px 0;">Edge Workers (V8 Isolates)</td>
+                 <td class="py-4 c-gold" style="padding: 16px 0;">Zero cold-starts, 40ms resolution</td>
+               </tr>
+               <tr style="border-bottom: 1px solid var(--c-border-hi);">
+                 <td class="py-4" style="padding: 16px 0;">Persona Generation Pipeline</td>
+                 <td class="py-4 c-muted" style="padding: 16px 0;">Gemini 1.5 Pro / GPT-4o Mix</td>
+                 <td class="py-4 c-gold" style="padding: 16px 0;">Strict JSON schema adherence API</td>
+               </tr>
+               <tr>
+                 <td class="py-4" style="padding: 16px 0;">Webhook Delivery Network</td>
+                 <td class="py-4 c-muted" style="padding: 16px 0;">Kafka / Event-Driven Architecture</td>
+                 <td class="py-4 c-gold" style="padding: 16px 0;">99.999% Guaranteed Delivery</td>
+               </tr>
+             </tbody>
+           </table>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 3: Ecosystem & Connectivity -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="pill-amber mb-4">INTEGRATIONS</div>
+        <h2 class="f-display t-xl c-text mb-6">Headless Extensibility Layer.</h2>
+        <p class="c-muted t-base mb-12 max-w-[800px]">Don't get locked into another proprietary UI. Export the raw lead generation JSON or hook our REST APIs directly into your GitHub Actions and automated workflows.</p>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s4);">
+           <div class="bg-s2 border-card br-md flex items-center justify-center p-8 f-display t-lg c-faint hover:c-text transition-colors">Resend_API</div>
+           <div class="bg-s2 border-card br-md flex items-center justify-center p-8 f-display t-lg c-faint hover:c-text transition-colors">SendGrid</div>
+           <div class="bg-s2 border-card br-md flex items-center justify-center p-8 f-display t-lg c-faint hover:c-text transition-colors">Supabase</div>
+           <div class="bg-s2 border-card br-md flex items-center justify-center p-8 f-display t-lg c-faint hover:c-text transition-colors">Webhooks</div>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 4: ROI Engine -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="pill-amber mb-4">THE MATH</div>
+        <h2 class="f-display t-xl c-text mb-6">Abstracting Go-To-Market Costs.</h2>
+        <p class="c-muted t-base mb-8 max-w-[800px]">The unit economics of B2B sales have inverted. You no longer need to pay human operators to parse data and send templated messages. Allocate your budget to compute, not overhead.</p>
+        <div class="flex gap-8" style="flex-wrap: wrap;">
+           <div class="flex-1 bg-s1 border-card p-8 br-xl border border-red text-center" style="border-color: rgba(239,68,68,0.3);">
+              <h4 class="fw-700 t-lg c-muted mb-2">Legacy GTM Agency</h4>
+              <div class="f-display t-3xl c-text line-through opacity-50 mb-4">$6,000/mo</div>
+              <p class="t-sm c-muted">Uses manual VA labor, rigid templates, and ignores technical nuances. Sub-par conversion rates.</p>
+           </div>
+           <div class="flex-1 bg-s2 border-card p-8 br-xl border border-gold" style="border-color: var(--c-gold);">
+              <h4 class="fw-700 t-lg c-gold mb-2">Sellr Execution API</h4>
+              <div class="f-display t-3xl c-text mb-4">$0.04 <span class="t-base c-muted">per lead generated</span></div>
+              <p class="t-sm c-muted">Fully automated, hyper-personalized syntax. Zero human overhead. Scales to your exact compute limits.</p>
+           </div>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 5: Security / Privacy -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="pill-amber mb-4">COMPLIANCE</div>
+        <h2 class="f-display t-xl c-text mb-6">Zero-Retention Security Model.</h2>
+        <p class="c-muted t-base mb-12 max-w-[800px]">We recognize that we are ingesting your proprietary IP, pre-release specs, and architectural diagrams. We maintain a strict stateless security policy.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8" style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--s8);">
+           <div>
+             <h4 class="fw-700 t-base c-text mb-2">No Training Data Leakage</h4>
+             <p class="t-sm c-muted">Your unstructured product documentation is strictly routed as an ephemeral prompt payload to zero-retention enterprise LLM endpoints. Your codebase will never appear in a public model update.</p>
+           </div>
+           <div>
+             <h4 class="fw-700 t-base c-text mb-2">SOC-2 Type II (Pending)</h4>
+             <p class="t-sm c-muted">We are actively securing our SOC-2 certification, with penetration testing performed quarterly to ensure our ingestion APIs are hardened against injection attacks.</p>
+           </div>
+           <div>
+             <h4 class="fw-700 t-base c-text mb-2">Ephemeral Edge Processing</h4>
+             <p class="t-sm c-muted">Audience generation and sequencing logic execute in isolated, stateless V8 runtime environments. Variables exist in-memory and are flushed immediately upon JSON response delivery.</p>
+           </div>
+           <div>
+             <h4 class="fw-700 t-base c-text mb-2">Enterprise Dedicated Hosts</h4>
+             <p class="t-sm c-muted">For compliance-critical teams in fintech or healthcare, we offer single-tenant clusters in AWS/GCP regions of your choosing, completely isolated from our shared routing infra.</p>
+           </div>
+        </div>
+      </div>
+
+      <!-- 7. Final CTA -->
+      <div class="bg-s3 border-t py-24 text-center reveal">
+        <div class="container">
+          <h2 class="f-display t-2xl c-text">Your next customer is one upload away.</h2>
+          <p class="t-base c-muted" style="margin-top: var(--s3); margin-bottom: var(--s8);">Join 500+ founders already using Sellr.</p>
+          <div class="flex justify-center gap-4" style="flex-wrap: wrap;">
+            <a href="#dashboard-preview" class="btn btn-gold">Start free &mdash; no credit card &rarr;</a>
+            <a href="#blog" class="btn btn-ghost">Read the blog &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- PAGE: ABOUT                                    -->
+    <!-- ============================================== -->
+    <section id="page-about" class="page">
+      <div class="container py-24 reveal">
+        <div class="pill-amber">OUR STORY</div>
+        <h1 class="f-display t-2xl c-text" style="margin-bottom: var(--s4);">We built the infrastructure we wished existed.</h1>
+        <p class="t-base c-muted" style="max-width: 60ch;">Sellr started as a weekend experiment — a Node script parsing unstructured landing page HTML to generate deterministic buyer personas via the OpenAI API. That script scaled. Now it's the high-throughput sales engine 500+ technical founders use to launch campaigns without hiring a Go-To-Market team.</p>
+
+        <div class="founder-split reveal delay-1">
+          <div class="founder-img">
+            <span class="f-display c-gold" style="font-size: 8rem; opacity: 0.8;">W</span>
+          </div>
+          <div>
+            <h3 class="f-display t-xl c-text mb-4" style="margin-bottom: var(--s4);">The Technical Genesis</h3>
+            <p class="i t-lg c-text" style="line-height: 1.4; font-weight: 500;">"I was tired of seeing brilliant engineering teams fail simply because their outbound layer was manual and inefficient. Sales shouldn't be a black-box art form wrapped in expensive agency retainers. It's a data routing problem. With Sellr, we are abstracting the complexities of outbound growth into a programmatic system that any developer can deploy."</p>
+            <div style="margin-top: var(--s6);">
+              <span class="fw-700 t-base c-gold">&mdash; Will C.</span>
+              <div class="t-sm c-muted mt-1">Lead Architect & Founder, Sellr</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal mt-20" style="margin-top: var(--s24);">
+            <div class="pill-amber">OUR ENGINEERING VALUES</div>
+        </div>
+        <div class="values-grid reveal delay-2" style="margin-top: var(--s6);">
+          <div class="value-card">
+            <div class="f-display t-xl c-faint">01</div>
+            <h3 class="fw-700 t-lg c-text mt-4" style="margin-top: var(--s4); margin-bottom: var(--s2);">API-First Philosophy</h3>
+            <p class="c-muted t-base">Every feature in our dashboard is available via our REST API. We build for headless integration so you can automate your pipelines entirely.</p>
+          </div>
+          <div class="value-card">
+            <div class="f-display t-xl c-faint">02</div>
+            <h3 class="fw-700 t-lg c-text mt-4" style="margin-top: var(--s4); margin-bottom: var(--s2);">Deterministic Output</h3>
+            <p class="c-muted t-base">We abhor LLM hallucinations. Our semantic layer enforces strict JSON schemas on every generation step to guarantee parsing safety.</p>
+          </div>
+          <div class="value-card">
+            <div class="f-display t-xl c-faint">03</div>
+            <h3 class="fw-700 t-lg c-text mt-4" style="margin-top: var(--s4); margin-bottom: var(--s2);">Latency is a Feature</h3>
+            <p class="c-muted t-base">A campaign drafted tomorrow is useless today. We heavily cache embeddings and utilize edge-compute to keep our TTFT (Time to First Token) sub-400ms.</p>
+          </div>
+          <div class="value-card">
+            <div class="f-display t-xl c-faint">04</div>
+            <h3 class="fw-700 t-lg c-text mt-4" style="margin-top: var(--s4); margin-bottom: var(--s2);">Clarity over Cleverness</h3>
+            <p class="c-muted t-base">We extract the literal value of your application. No marketing fluff, no buzzwords. Just the semantic core of what you built.</p>
+          </div>
+          <div class="value-card">
+            <div class="f-display t-xl c-faint">05</div>
+            <h3 class="fw-700 t-lg c-text mt-4" style="margin-top: var(--s4); margin-bottom: var(--s2);">Open Extensibility</h3>
+            <p class="c-muted t-base">Export your raw knowledge graphs, audience JSONs, and email syntaxes. You own the data. No vendor lock-in on your own outbound metadata.</p>
+          </div>
+          <div class="value-card">
+            <div class="f-display t-xl c-faint">06</div>
+            <h3 class="fw-700 t-lg c-text mt-4" style="margin-top: var(--s4); margin-bottom: var(--s2);">One Offer, Scaled</h3>
+            <p class="c-muted t-base">We compile hyper-focused sequences. You define one discrete feature or micro-service, and we map it to thousands of highly-qualified nodes.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 1: Core Engineering Team -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="pill-amber mb-4">THE TEAM</div>
+        <h2 class="f-display t-xl c-text mb-6">Engineers Building for Engineers.</h2>
+        <p class="c-muted t-base mb-12 max-w-[800px]">We are a distributed team of distributed systems engineers, NLP researchers, and compiler nerds. We didn't build this because we love marketing; we built this because we hated doing it manually.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8" style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--s8);">
+           <div class="flex items-start gap-4">
+              <div class="w-16 h-16 br-full bg-s2 border-card flex items-center justify-center f-display t-lg c-gold">W</div>
+              <div>
+                 <h4 class="fw-700 t-base c-text">Will C. (Founder / Architect)</h4>
+                 <p class="t-sm c-muted mt-1">Former Staff Engineer. Obsessed with high-throughput data parsing and making deterministic LLM pipelines a reality.</p>
+              </div>
+           </div>
+           <div class="flex items-start gap-4">
+              <div class="w-16 h-16 br-full bg-s2 border-card flex items-center justify-center f-display t-lg c-gold">L</div>
+              <div>
+                 <h4 class="fw-700 t-base c-text">Lena K. (Head of ML Edge)</h4>
+                 <p class="t-sm c-muted mt-1">Specializes in running optimized sub-8B parameter models on the edge to keep our TTFT metrics aggressively low.</p>
+              </div>
+           </div>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 2: Open Source Contributions -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="pill-amber mb-4">OSS COMMITMENT</div>
+        <h2 class="f-display t-xl c-text mb-6">Pushing the Graph Forward.</h2>
+        <p class="c-muted t-base mb-8 max-w-[800px]">While our core routing logic is proprietary, we maintain several open-source libraries that handle the messy reality of parsing unstructured product data and normalizing JSON schema responses.</p>
+        <ul class="flex-col gap-4" style="display: flex; flex-direction: column; gap: var(--s4);">
+           <li class="bg-s1 border-card br-md p-6 flex items-center justify-between">
+              <div>
+                 <h4 class="fw-700 t-base c-gold f-mono">@sellr/json-enforcer</h4>
+                 <p class="t-sm c-muted mt-1">A lightweight TS library to strictly validate and cast LLM JSON outputs natively.</p>
+              </div>
+              <div class="f-mono t-xs c-faint">2.4k stars</div>
+           </li>
+           <li class="bg-s1 border-card br-md p-6 flex items-center justify-between">
+              <div>
+                 <h4 class="fw-700 t-base c-gold f-mono">@sellr/dom-to-semantic</h4>
+                 <p class="t-sm c-muted mt-1">Parses complex nested DOM structures and strips styling to isolate the core semantic offer.</p>
+              </div>
+              <div class="f-mono t-xs c-faint">1.8k stars</div>
+           </li>
+        </ul>
+      </div>
+
+      <!-- NEW SECTION 3: Deployment Philosophy -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="pill-amber mb-4">DEPLOYMENT</div>
+        <h2 class="f-display t-xl c-text mb-6">Automated Upgrades, Zero Downtime.</h2>
+        <p class="c-muted t-base mb-8 max-w-[800px]">We deploy our logic layer utilizing blue-green deployment strategies across multiple availability zones. You won't experience API downtime when we switch upstream model providers or push routing improvements.</p>
+        <div class="p-8 bg-s2 border-card br-xl mt-6">
+           <h4 class="fw-700 t-base c-text mb-4">Current Cluster Status</h4>
+           <div class="flex gap-4">
+              <div class="flex items-center gap-2"><div class="w-3 h-3 br-full bg-green" style="background:var(--c-green);"></div><span class="f-mono t-xs c-muted">US-EAST-1 (Active)</span></div>
+              <div class="flex items-center gap-2"><div class="w-3 h-3 br-full bg-green" style="background:var(--c-green);"></div><span class="f-mono t-xs c-muted">EU-WEST-2 (Active)</span></div>
+              <div class="flex items-center gap-2"><div class="w-3 h-3 br-full bg-green" style="background:var(--c-green);"></div><span class="f-mono t-xs c-muted">AP-SOUTH-1 (Active)</span></div>
+           </div>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 4: API Versioning Model -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="pill-amber mb-4">VERSIONING</div>
+        <h2 class="f-display t-xl c-text mb-6">Backwards Compatible by Design.</h2>
+        <p class="c-muted t-base mb-8 max-w-[800px]">We know the pain of having an automated lead generation script break because a vendor changed a response schema. Sellr utilizes strict, permanent API versioning.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+           <div class="p-6 border-l-2 border-gold" style="border-left: 4px solid var(--c-gold);">
+             <h4 class="fw-700 t-base c-text mb-2">v1 Endpoint (Current)</h4>
+             <p class="t-sm c-muted">Guaranteed support through 2028. Stable payloads for standard persona generation and semantic parsing.</p>
+           </div>
+           <div class="p-6 border-l-2 border-border" style="border-left: 4px solid var(--c-border-hi);">
+             <h4 class="fw-700 t-base c-faint mb-2">v2 Endpoint (Beta)</h4>
+             <p class="t-sm c-muted">Introduces multi-agent conversational routing and deep repo ingestion. Currently opt-in via custom headers.</p>
+           </div>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 5: Supported Semantic Ingestion -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="pill-amber mb-4">INGESTION</div>
+        <h2 class="f-display t-xl c-text mb-6">We Read Everything in Syntax.</h2>
+        <p class="c-muted t-base mb-8 max-w-[800px]">Your product isn't defined just by your marketing page. We ingest deep technical context to build a complete semantic graph of your application.</p>
+        <div class="flex gap-4 flex-wrap" style="display:flex; flex-wrap: wrap; gap:var(--s4);">
+           <div class="px-6 py-3 bg-s1 border-card br-full f-mono t-xs c-text">.MD / .MDX (Docs)</div>
+           <div class="px-6 py-3 bg-s1 border-card br-full f-mono t-xs c-text">.JSON (OpenAPI Spec)</div>
+           <div class="px-6 py-3 bg-s1 border-card br-full f-mono t-xs c-text">.HTML (Landing Pages)</div>
+           <div class="px-6 py-3 bg-s1 border-card br-full f-mono t-xs c-text">.TS (Type Definitions)</div>
+           <div class="px-6 py-3 bg-s1 border-card br-full f-mono t-xs c-text">Raw Text (Manual Entry)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- PAGE: MISSION                                  -->
+    <!-- ============================================== -->
+    <section id="page-mission" class="page">
+      <div class="container narrow py-24 reveal manifesto-body">
+        <h1 class="f-display i t-2xl c-gold" style="margin-bottom: var(--s8);">The Data Layer of Go-To-Market.</h1>
+        
+        <p>For the last decade, building software has gotten exponentially easier. You can spin up distributed compute in seconds, use frameworks that abstract away boilerplate, and deploy at the edge instantly. The barrier to building is effectively zero.</p>
+        
+        <p>But the barrier to distribution remains arbitrarily high. If you want to find customers, you are told to hire a "growth team," pay a lead gen agency an absurd retainer, or spend months learning the dark art of outbound marketing from scratch.</p>
+
+        <h3 class="fw-700 t-lg c-text mt-12 mb-4" style="margin-top: var(--s12); margin-bottom: var(--s4);">The Death of Traditional Outbound.</h3>
+        <p>The traditional SDR (Sales Development Representative) model is failing. It relies on humans writing templated emails, copy-pasting from outdated CRM silos, and guessing buyer intent. It's a low-throughput, high-latency operation.</p>
+        
+        <p>We think that's completely broken. With the advent of scalable LLMs, the unit economics of sales have fundamentally inverted. It levels the playing field so that a single solitary engineer can manage the same outbound volume as a funded Series A startup.</p>
+
+        <div class="pull-quote">
+          "The best outbound isn't sales. It's perfectly routed information. We are building the router."
+        </div>
+
+        <h3 class="fw-700 t-lg c-text mt-12 mb-4" style="margin-top: var(--s12); margin-bottom: var(--s4);">Our Long-Term Bet on Agentic Workflows.</h3>
+        <p>With Sellr, we are automating the hardest parts of the top-of-funnel: parsing unstructured semantic data (your landing page), querying a deterministic audience graph, and generating hyper-personalized sequence variants at scale. We treat sales not as an art, but as an API integration.</p>
+
+        <ul class="beliefs-list">
+          <li><span class="fw-500 c-gold" style="margin-right:8px;">&rarr;</span> <strong>Builders are the best salespeople.</strong> We translate your technical architecture into business value.</li>
+          <li><span class="fw-500 c-gold" style="margin-right:8px;">&rarr;</span> <strong>Cold outreach is a routing problem.</strong> Spam is just poorly mapped data. We fix the mapping.</li>
+          <li><span class="fw-500 c-gold" style="margin-right:8px;">&rarr;</span> <strong>Interfaces should be headless.</strong> While we offer a UI, our true power lies in our API layers.</li>
+          <li><span class="fw-500 c-gold" style="margin-right:8px;">&rarr;</span> <strong>Your code deserves to be executed.</strong> Your product deserves an audience.</li>
+        </ul>
+
+        <div style="margin-top: var(--s12);">
+          <a href="#contact" class="btn btn-gold">Review our API Docs &rarr;</a>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 1: Technical Manifesto -->
+      <div class="container narrow py-24 reveal border-t border-card">
+        <h2 class="f-display t-xl c-text mb-6">The System Manifesto.</h2>
+        <p class="c-muted t-base mb-6">We believe that software should be treated as a utility, unburdened by bloated marketing jargon. Our entire system architecture is built on the premise that clarity wins over cleverness. By programmatically matching the semantic definition of your feature with the specific pain points of a developer or business owner, we bypass human bias.</p>
+        <p class="c-muted t-base mb-6">Sales is fundamentally a matching problem in a high-dimensional space. An SDR sends 100 emails manually to find a single match. We calculate the vector distances of 10,000 potential nodes continuously, finding exact matches based on technological compatibility.</p>
+        <div class="p-6 bg-s2 border-card br-md f-mono t-xs c-gold mt-8">
+           > VECTOR_MATCH(intent="reduce_cloud_spend", tech_stack=["AWS", "K8s"])<br>
+           > STATUS: IDENTIFIED<br>
+           > ACTION: ROUTE_PAYLOAD
+        </div>
+      </div>
+
+      <!-- NEW SECTION 2: Our Data Engine Principles -->
+      <div class="container narrow py-24 reveal border-t border-card">
+        <h2 class="f-display t-xl c-text mb-6">Our Data Engine Principles.</h2>
+        <ul class="flex-col gap-8" style="display: flex; flex-direction: column; gap: var(--s6);">
+           <li>
+              <h4 class="fw-700 t-base c-gold mb-2">1. Entropy Reduction</h4>
+              <p class="t-sm c-muted">Every outbound message sent without context increases global noise (entropy). Our generation engines strictly isolate high-signal variables and discard generic conversational filler.</p>
+           </li>
+           <li>
+              <h4 class="fw-700 t-base c-gold mb-2">2. Single-Source of Truth</h4>
+              <p class="t-sm c-muted">Your code is the absolute truth. We don't ask you what your product does; we ingest your commit logs and OpenAPI specs to deterministically derive your offering.</p>
+           </li>
+           <li>
+              <h4 class="fw-700 t-base c-gold mb-2">3. Immutable Sequence Histories</h4>
+              <p class="t-sm c-muted">All generated permutations are hashed and immutably stored, ensuring you can run A/B tests perfectly and attribute conversion metrics to granular changes in the syntactical string.</p>
+           </li>
+        </ul>
+      </div>
+
+      <!-- NEW SECTION 3: The End of Guesswork -->
+      <div class="container narrow py-24 reveal border-t border-card">
+        <h2 class="f-display t-xl c-text mb-6">The End of Guesswork.</h2>
+        <div class="p-8 bg-s1 border border-red br-lg mb-6" style="border-color: rgba(239,68,68,0.3);">
+           <h4 class="fw-700 t-base c-muted mb-2">Old Method: Probabilistic</h4>
+           <p class="t-sm c-muted">"I think our target market is CTOs at mid-market SaaS companies. Let's buy a list and email them."</p>
+        </div>
+        <div class="p-8 bg-s2 border border-gold br-lg" style="border-color: var(--c-gold);">
+           <h4 class="fw-700 t-base c-gold mb-2">Sellr Method: Deterministic</h4>
+           <p class="t-sm c-muted">"The repository data indicates this is a database migration utility. Route exclusively to DevOps engineers with active postgresql errors logged in public issue trackers."</p>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 4: Developer Advocacy -->
+      <div class="container narrow py-24 reveal border-t border-card">
+        <h2 class="f-display t-xl c-text mb-6">Developer Advocacy as Code.</h2>
+        <p class="c-muted t-base mb-6">The traditional role of the Developer Advocate is to travel, talk, and generate awareness. But what if you could programmatically encode your advocacy?</p>
+        <p class="c-muted t-base">By translating the core value of your SDK or API into thousands of customized, micro-targeted sequences, Sellr acts as a fleet of Developer Advocates working 24/7. It communicates directly with engineers, in the syntax they prefer, delivering exactly the payload they require.</p>
+      </div>
+
+      <!-- NEW SECTION 5: Research & Lab Goals -->
+      <div class="container narrow py-24 reveal border-t border-card">
+        <h2 class="f-display t-xl c-text mb-6">Sellr Labs & Research Goals.</h2>
+        <p class="c-muted t-base mb-6">We are currently focused on eliminating outbound latency, but our long-term research is heading toward multi-agent negotiation layers.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+           <div class="p-6 bg-s2 border-card br-md">
+             <h4 class="fw-700 t-sm c-gold mb-2">Active Research</h4>
+             <p class="t-xs c-muted">Semantic intent clustering algorithms to detect when an engineering team is actively researching a technical solution, prior to procurement.</p>
+           </div>
+           <div class="p-6 bg-s2 border-card br-md">
+             <h4 class="fw-700 t-sm c-gold mb-2">Future Goals</h4>
+             <p class="t-xs c-muted">Autonomous agents that can navigate documentation and suggest pull-request level integrations directly to potential clients.</p>
+           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- PAGE: FOR BUILDERS                             -->
+    <!-- ============================================== -->
+    <section id="page-for-builders" class="page">
+      <div class="container py-24 reveal">
+        <div class="text-center">
+          <div class="pill-amber">BUILT FOR YOU</div>
+          <h1 class="f-display t-2xl c-text">You build things. We'll sell them.</h1>
+          <p class="t-base c-muted mx-auto" style="max-width:64ch; margin-top:var(--s4);">Sellr is designed for indie hackers, solo founders, and small teams who are great at building — and still figuring out the selling part.</p>
+        </div>
+
+        <div class="persona-grid reveal">
+          <div class="persona-card">
+            <i data-lucide="code-2" class="c-gold mb-4" style="margin-bottom: var(--s4);"></i>
+            <h3 class="fw-700 t-lg c-text">The Open Source Maintainer</h3>
+            <p class="t-sm c-muted" style="margin-top: var(--s2); margin-bottom: var(--s6);">Trying to commercialize an OSS repo without alienating the community.</p>
+            <div class="border-t pt-4" style="padding-top: var(--s4);">
+              <p class="f-display i t-sm c-faint">"I need to target enterprise architects who actually have the budget to pay for a hosted version of my library."</p>
+            </div>
+          </div>
+          <div class="persona-card">
+            <i data-lucide="terminal" class="c-gold mb-4" style="margin-bottom: var(--s4);"></i>
+            <h3 class="fw-700 t-lg c-text">The DevTools Solo-Founder</h3>
+            <p class="t-sm c-muted" style="margin-top: var(--s2); margin-bottom: var(--s6);">Has built a superior CLI tool, struggling to bypass the gatekeepers.</p>
+            <div class="border-t pt-4" style="padding-top: var(--s4);">
+              <p class="f-display i t-sm c-faint">"I can build the infra, but manually parsing LinkedIn for DevOps leads is a waste of compute."</p>
+            </div>
+          </div>
+          <div class="persona-card">
+            <i data-lucide="database" class="c-gold mb-4" style="margin-bottom: var(--s4);"></i>
+            <h3 class="fw-700 t-lg c-text">The ML Engineer</h3>
+            <p class="t-sm c-muted" style="margin-top: var(--s2); margin-bottom: var(--s6);">Searching for early design partners for a specialized LLM pipeline tool.</p>
+            <div class="border-t pt-4" style="padding-top: var(--s4);">
+              <p class="f-display i t-sm c-faint">"I need to test three different vertical hypotheses this week using hyper-specific jargon."</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal mt-16 mb-16" style="margin-top: var(--s16); margin-bottom: var(--s16);">
+            <div class="pill-amber">SYSTEM ARCHITECTURE</div>
+            <h2 class="f-display t-xl c-text mb-6">Under The Hood</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8" style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--s8);">
+               <div style="background:var(--c-s2); border:1px solid var(--c-border); padding:var(--s6); border-radius:var(--r-md);">
+                 <h4 class="fw-700 t-base c-gold mb-2">Ingestion Engine</h4>
+                 <p class="t-sm c-muted">Uses multi-pass LLM extraction with strict JSON schema adherence to parse unformatted landing pages, raw markdown files, and direct REST API payloads. Embeddings are generated using standard vector pipelines and cached at the edge.</p>
+               </div>
+               <div style="background:var(--c-s2); border:1px solid var(--c-border); padding:var(--s6); border-radius:var(--r-md);">
+                 <h4 class="fw-700 t-base c-gold mb-2">Routing & Audience Graph</h4>
+                 <p class="t-sm c-muted">Generated personas are mapped against a continuous, deterministic B2B knowledge graph. We abstract away boolean queries, automatically executing intent-driven programmatic search parameters behind the scenes.</p>
+               </div>
+               <div style="background:var(--c-s2); border:1px solid var(--c-border); padding:var(--s6); border-radius:var(--r-md);">
+                 <h4 class="fw-700 t-base c-gold mb-2">Generative Variables</h4>
+                 <p class="t-sm c-muted">All email strings outputted are injected with dynamic Spintax and personalized payload variables. This allows 1,000 uniquely permutated instances of the core message without getting penalized by email provider spam algorithms.</p>
+               </div>
+               <div style="background:var(--c-s2); border:1px solid var(--c-border); padding:var(--s6); border-radius:var(--r-md);">
+                 <h4 class="fw-700 t-base c-gold mb-2">Headless Execution</h4>
+                 <p class="t-sm c-muted">Execute outputs using our built-in UI, or use Webhooks to trigger standard CI/CD actions. Direct integrations with Resend API ensure delivery is integrated seamlessly into your standard operational pipeline.</p>
+               </div>
+            </div>
+        </div>
+
+        <div class="reveal">
+          <div class="feature-row">
+            <div>
+              <h3 class="fw-700 t-lg c-text">Brand extraction</h3>
+              <p class="t-base c-muted" style="margin: var(--s2) 0 var(--s4);">Simply paste your URL. Sellr visits your site and extracts your exact brand voice, core offering, and differentiators instantly.</p>
+              <a href="#dashboard-preview" class="link-amber">See in action &rarr;</a>
+            </div>
+            <div class="feature-mockup flex items-center justify-center">
+              <div class="f-mono t-xs c-muted text-center border-card bg-s2 p-4 br-md" style="padding:var(--s4);">> Scanning https://yourproduct.com<br>> Extracted: B2B DevTools<br>> Tone: Technical, Direct</div>
+            </div>
+          </div>
+          
+          <div class="feature-row flip reveal">
+            <div>
+              <h3 class="fw-700 t-lg c-text">A/B audience builder</h3>
+              <p class="t-base c-muted" style="margin: var(--s2) 0 var(--s4);">Stop guessing. Sellr generates two distinct audience profiles (e.g., CTOs vs Eng Managers) so you can test which converts better.</p>
+              <a href="#dashboard-preview" class="link-amber">See in action &rarr;</a>
+            </div>
+            <div class="feature-mockup flex items-center justify-center">
+              <div class="flex gap-2">
+                <div class="border-card bg-s2 p-4 br-md" style="padding:var(--s4); width:120px;"><div class="fw-700 t-sm c-text">Audience A</div><div class="t-xs c-faint mt-2">CTOs, Startups</div></div>
+                <div class="border-card border-amber bg-s2 p-4 br-md" style="padding:var(--s4); width:120px; border-color:var(--c-gold-lo);"><div class="fw-700 t-sm c-gold">Audience B</div><div class="t-xs c-faint mt-2">VP Eng, Mid-Market</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="feature-row reveal">
+            <div>
+              <h3 class="fw-700 t-lg c-text">Campaign writer</h3>
+              <p class="t-base c-muted" style="margin: var(--s2) 0 var(--s4);">Get a full 3-step cold email sequence and targeted LinkedIn posts, written in the voice of your brand.</p>
+              <a href="#dashboard-preview" class="link-amber">See in action &rarr;</a>
+            </div>
+            <div class="feature-mockup flex flex-col justify-center">
+              <div class="bg-s2 border-card br-md p-3 mb-2" style="padding:var(--s3); margin-bottom:var(--s2);"><div class="fw-700 t-xs c-text">Email 1: The Hook</div><div class="t-xs c-faint mt-1">Hey {Name}, noticed your team...</div></div>
+              <div class="bg-s2 border-card br-md p-3" style="padding:var(--s3);"><div class="fw-700 t-xs c-text">Email 2: Value</div><div class="t-xs c-faint mt-1">If you're still doing this manually...</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- NEW SECTION 1: Developer Experience (DX) -->
+        <div class="reveal mt-16 pt-16 border-t border-card" style="margin-top: var(--s16); padding-top: var(--s16);">
+          <div class="pill-amber mb-4">DEV EXPERIENCE (DX)</div>
+          <h2 class="f-display t-xl c-text mb-6">Built Like a DevTool.</h2>
+          <p class="c-muted t-base mb-8 max-w-[800px]">We discarded the bloated CRM interfaces and "marketing automation" canvasses. Sellr is designed to function like your favorite CLI or CI pipeline. Fast inputs, deterministic outputs, zero friction.</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="bg-s1 border-card br-lg p-6">
+               <h4 class="fw-700 t-base c-gold mb-2">Immutable Configurations</h4>
+               <p class="t-sm c-muted">Define your brand voice and persona constraints in JSON files. Validate them precisely. Never guess if someone manually edited your outbound template in a WYSIWYG editor.</p>
+            </div>
+            <div class="bg-s1 border-card br-lg p-6">
+               <h4 class="fw-700 t-base c-gold mb-2">Local-First Preview</h4>
+               <p class="t-sm c-muted">Preview generated sequences instantly using local cache. Verify exact syntax permutations before committing your array to your outbound ESP pipeline.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- NEW SECTION 2: Headless Commerce Integrations -->
+        <div class="reveal mt-16 pt-16 border-t border-card" style="margin-top: var(--s16); padding-top: var(--s16);">
+          <div class="pill-amber mb-4">HEADLESS</div>
+          <h2 class="f-display t-xl c-text mb-6">Bypass the Dashboard. API First.</h2>
+          <p class="c-muted t-base mb-8 max-w-[800px]">You don't need to log into our UI. Everything Sellr does is available as an authenticated REST endpoint. Trigger lead generation directly from Stripe webhook purchases or GitHub stargazers.</p>
+          <div class="p-6 bg-s2 border-card br-lg f-mono t-xs c-muted overflow-x-auto">
+             <span class="c-red">POST</span> <span class="c-text">https://api.sellr.os/v1/generate/sequence</span><br><br>
+             <span class="c-faint">Body:</span><br>
+             {<br>
+             &nbsp;&nbsp;<span class="c-gold">"source_url"</span>: "https://your-api.com/pricing",<br>
+             &nbsp;&nbsp;<span class="c-gold">"target_persona_id"</span>: "devops_sr_eng_04",<br>
+             &nbsp;&nbsp;<span class="c-gold">"tone_constraint"</span>: "highly_technical_brief"<br>
+             }<br>
+          </div>
+        </div>
+
+        <!-- NEW SECTION 3: Open-Source Monetization -->
+        <div class="reveal mt-16 pt-16 border-t border-card" style="margin-top: var(--s16); padding-top: var(--s16);">
+          <div class="pill-amber mb-4">OSS MONETIZATION</div>
+          <h2 class="f-display t-xl c-text mb-6">Converting Stars to Revenue.</h2>
+          <p class="c-muted t-base mb-8 max-w-[800px]">Open source is an incredible distribution model, but a terrible revenue model until you actively identify the commercial users. Sellr maps your open-source users to their corporate entities automatically.</p>
+          <ul class="flex-col gap-4" style="display: flex; flex-direction: column; gap: var(--s4);">
+             <li class="flex items-center gap-4 border-b border-card pb-4">
+                <i data-lucide="github" class="c-gold"></i>
+                <div>
+                   <h4 class="fw-700 t-base c-text">Stargazer Enrichment</h4>
+                   <p class="t-sm c-muted">Map GitHub handles to verified corporate domains and titles.</p>
+                </div>
+             </li>
+             <li class="flex items-center gap-4 border-b border-card pb-4">
+                <i data-lucide="briefcase" class="c-gold"></i>
+                <div>
+                   <h4 class="fw-700 t-base c-text">Commercial Intent Filtering</h4>
+                   <p class="t-sm c-muted">Detect when enterprise developers are running your OSS tools in production.</p>
+                </div>
+             </li>
+             <li class="flex items-center gap-4">
+                <i data-lucide="mail" class="c-gold"></i>
+                <div>
+                   <h4 class="fw-700 t-base c-text">Contextual Outreach</h4>
+                   <p class="t-sm c-muted">Generate sequences offering premium SLAs, hosted versions, or specialized team compliance.</p>
+                </div>
+             </li>
+          </ul>
+        </div>
+
+        <!-- NEW SECTION 4: Scalable Computing -->
+        <div class="reveal mt-16 pt-16 border-t border-card" style="margin-top: var(--s16); padding-top: var(--s16);">
+          <div class="pill-amber mb-4">EDGE COMPUTE</div>
+          <h2 class="f-display t-xl c-text mb-6">Global Low-Latency Execution.</h2>
+          <p class="c-muted t-base mb-8 max-w-[800px]">To process complex intent graphs in real-time, we offload inference caching to edge nodes (V8 Isolates). Generate personalized outreach for thousands of leads in milliseconds, not minutes.</p>
+          <div class="flex gap-4">
+             <div class="px-6 py-4 bg-s2 border-card br-full flex items-center gap-2">
+                <span class="w-2 h-2 br-full bg-gold"></span> <span class="f-mono t-xs c-text">Cache HIT: 12ms</span>
+             </div>
+             <div class="px-6 py-4 bg-s2 border-card br-full flex items-center gap-2">
+                <span class="w-2 h-2 br-full bg-green"></span> <span class="f-mono t-xs c-text">LLM Gen: 240ms</span>
+             </div>
+          </div>
+        </div>
+
+        <!-- NEW SECTION 5: Continuous Integration (CI) -->
+        <div class="reveal mt-16 pt-16 border-t border-card" style="margin-top: var(--s16); padding-top: var(--s16);">
+          <div class="pill-amber mb-4">CI/CD INTEGRATION</div>
+          <h2 class="f-display t-xl c-text mb-6">Sales as a GitHub Action.</h2>
+          <p class="c-muted t-base mb-8 max-w-[800px]">Why not update your outbound messaging every time you push to main? Our GitHub integration automatically ingests new PRs, extracts semantic feature updates, and dynamically alters your live outbound email sequences to reflect your newest shipping momentum.</p>
+          <div class="p-4 bg-s1 border border-gold br-md f-mono t-xs c-gold text-center">
+             [WEBHOOK] Push detected -> Extracting Feature "RBAC Auth" -> Updating sequence "devops_sr_eng"...
+          </div>
+        </div>
+
+        <div class="text-center py-16 border-t mt-16" style="margin-top:var(--s16);">
+          <h2 class="f-display t-xl c-text mb-6" style="margin-bottom:var(--s6);">Ready to stop guessing who your customer is?</h2>
+          <a href="#dashboard-preview" class="btn btn-gold">Get started free &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- PAGE: PROCESS                                  -->
+    <!-- ============================================== -->
+    <section id="page-process" class="page">
+      <div class="container py-24 text-center reveal">
+        <h1 class="f-display t-2xl c-text">From offer to outreach in one session.</h1>
+        <p class="t-base c-muted mt-2" style="margin-top: var(--s2);">Here's exactly what happens when you use Sellr — step by step.</p>
+      </div>
+
+      <div class="timeline reveal">
+        <div class="tl-node reveal delay-1">
+          <div class="tl-circle c-gold">1</div>
+          <h3 class="fw-700 t-lg c-text">Phase 1: Ingestion & Vectorization</h3>
+          <p class="t-base c-muted" style="margin-top:4px;">Securely accept your codebase documentation, REST payload, or unstructured HTML. We parse it and generate semantic embeddings.</p>
+          <div class="tl-mock">
+            <div class="f-mono t-xs c-faint mb-2" style="margin-bottom: 4px;">POST /api/v1/ingest</div>
+            <div class="bg-s1 border-card p-2 br-sm f-mono" style="padding: 6px; color: var(--c-muted); font-size: 10px;">{"url": "https://docs.acme.com"}</div>
+          </div>
+        </div>
+        
+        <div class="tl-node reveal delay-2">
+          <div class="tl-circle c-text">2</div>
+          <h3 class="fw-700 t-lg c-text">Phase 2: Semantic Translation layer</h3>
+          <p class="t-base c-muted" style="margin-top:4px;">The system converts deep technical specifications into human-readable business value propositions. Strict JSON schema rules guarantee formatting.</p>
+          <div class="tl-mock">
+             <div class="f-mono t-xs c-gold">&check; SYNC: Syntax parsed</div>
+             <div class="f-mono t-xs c-gold">&check; SYNC: Model aligned</div>
+          </div>
+        </div>
+
+        <div class="tl-node reveal delay-3">
+          <div class="tl-circle c-text">3</div>
+          <h3 class="fw-700 t-lg c-text">Phase 3: Deterministic Cohort Matching</h3>
+          <p class="t-base c-muted" style="margin-top:4px;">Two separate audience graph clusters are generated dynamically, isolating target firmographics and specific role identifiers for testing.</p>
+          <div class="tl-mock flex gap-2">
+            <div class="bg-s3 br-sm w-full" style="padding:8px; height: 30px; border: 1px dotted var(--c-gold);"></div>
+            <div class="bg-s3 br-sm w-full" style="padding:8px; height: 30px; border: 1px dotted var(--c-border);"></div>
+          </div>
+        </div>
+
+        <div class="tl-node reveal delay-4">
+          <div class="tl-circle c-text">4</div>
+          <h3 class="fw-700 t-lg c-text">Phase 4: Multi-Model Generation</h3>
+          <p class="t-base c-muted" style="margin-top:4px;">We hit multiple LLMs depending on the required tone, merging generated content through our internal Spintax layer. All variables are injected.</p>
+          <div class="tl-mock">
+             <div class="bg-s3 br-sm w-full mb-1" style="height: 10px; margin-bottom:4px;"></div>
+             <div class="bg-s3 br-sm w-full mb-1" style="height: 10px; margin-bottom:4px; width:80%;"></div>
+             <div class="bg-s3 br-sm w-full" style="height: 10px; width:60%;"></div>
+          </div>
+        </div>
+
+        <div class="tl-node reveal delay-5">
+          <div class="tl-circle c-gold">5</div>
+          <h3 class="fw-700 t-lg c-text">Phase 5: Automated Execution (API/Webhooks)</h3>
+          <p class="t-base c-muted" style="margin-top:4px;">Forward the generated payload to your SendGrid/Resend implementation, trigger a webhook to your backend, or download the raw JSON.</p>
+          <div class="tl-mock text-center f-mono" style="background:var(--c-gold-lo); color:var(--c-gold); border-color:var(--c-gold); padding:8px; font-weight:700; font-size:var(--t-xs);">
+             EXECUTE PIPELINE &rarr;
+          </div>
+        </div>
+      </div>
+
+      <div class="container narrow py-24 reveal">
+        <h2 class="fw-700 t-lg c-text" style="margin-bottom: var(--s6);">Technical FAQ</h2>
+        <div class="faq-container">
+          <div class="faq-item">
+            <div class="faq-btn">Do you offer a REST API? <i data-lucide="plus" class="faq-icon" width="20"></i></div>
+            <div class="faq-answer"><div class="faq-answer-inner">Yes. Every single action performed in the UI is mapped 1:1 with our OpenAPI documented backend endpoints. Create an API Key in your dashboard and run your queries headlessly.</div></div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-btn">What are your rate limits? <i data-lucide="plus" class="faq-icon" width="20"></i></div>
+            <div class="faq-answer"><div class="faq-answer-inner">Default rate limits are 50 req/sec for the Core API, and 10 req/sec for the Generate API (due to upstream LLM constraints). Enterprise tier allows custom scaling boundaries.</div></div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-btn">Will my proprietary tech stack info be used for training? <i data-lucide="plus" class="faq-icon" width="20"></i></div>
+            <div class="faq-answer"><div class="faq-answer-inner">No. We maintain strict zero-data-retention agreements for all generation endpoints. Your data is passed securely in memory and discarded upon payload delivery.</div></div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-btn">Which Large Language Models do you use behind the scenes? <i data-lucide="plus" class="faq-icon" width="20"></i></div>
+            <div class="faq-answer"><div class="faq-answer-inner">We utilize a routed multi-model system. Fast semantic extractions are routed to sub-8B parameter optimized models, while complex outreach drafting may lean on Gemini 1.5 Pro. The router intelligently balances speed and logical reasoning.</div></div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-btn">Can I customize the Spintax arrays? <i data-lucide="plus" class="faq-icon" width="20"></i></div>
+            <div class="faq-answer"><div class="faq-answer-inner">Absolutely. The generator yields raw data that you can easily append, mutate, or map over with your own programmatic string variables before sending them through your ESP.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 1: Parsing Engine Nuances -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="pill-amber mb-4">PARSING LOGIC</div>
+        <h2 class="f-display t-xl c-text mb-6">How We Read the DOM.</h2>
+        <p class="c-muted t-base mb-8 max-w-[800px]">When you submit a URL for ingestion, our crawlers don't just scrape <code class="f-mono c-text">innerText</code>. We build an internal AST (Abstract Syntax Tree) of the page structure to distinguish core features from boilerplate UI components.</p>
+        <div class="p-6 bg-s2 border-card br-md">
+           <h4 class="fw-700 t-sm c-gold mb-2">AST Heuristics</h4>
+           <p class="t-sm c-muted">Our ingestion engine assigns weight to <code class="f-mono c-text">&lt;h1&gt;</code> elements inside <code class="f-mono c-text">&lt;main&gt;</code> tags differently than <code class="f-mono c-text">&lt;h1&gt;</code> tags inside <code class="f-mono c-text">&lt;footer&gt;</code> elements. By maintaining spatial context, we understand the hierarchy of your value proposition before sending the payload for vector embedding.</p>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 2: Spintax Permutations -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="pill-amber mb-4">SPINTAX LAYER</div>
+        <h2 class="f-display t-xl c-text mb-6">Algorithmic Variance Engine.</h2>
+        <p class="c-muted t-base mb-8 max-w-[800px]">Spam filters detect static strings sent in bulk. To bypass heuristic filters, Sellr uses an Abstract Syntax Tree variance engine to modify sequence payloads significantly without altering the core semantic meaning.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+           <div class="bg-s1 border-card br-md p-6">
+              <h4 class="fw-700 t-sm c-text mb-2">Input Context</h4>
+              <p class="f-mono t-xs c-muted">"We optimize PostgreSQL query performance for high-traffic Node.js applications."</p>
+           </div>
+           <div class="bg-s1 border-card br-md p-6">
+              <h4 class="fw-700 t-sm c-text mb-2">Variant Out (Permutation 401)</h4>
+              <p class="f-mono t-xs c-gold">"We decrease db latency specifically within Node.js environments utilizing pg-pool."</p>
+           </div>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 3: Knowledge Graph Routing -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="pill-amber mb-4">GRAPH ROUTING</div>
+        <h2 class="f-display t-xl c-text mb-6">Deterministic Lead Selection.</h2>
+        <p class="c-muted t-base mb-8 max-w-[800px]">We map the generated persona against a pre-indexed B2B knowledge graph containing millions of corporate nodes and engineer profiles.</p>
+        <p class="c-muted t-base">Instead of searching for "CTOs in Healthcare", our router queries: `MATCH (u:User)-[r:MAINTAINS]->(repo {language: 'TypeScript'}) WHERE repo.domain = 'healthtech' RETURN u`.</p>
+      </div>
+
+      <!-- NEW SECTION 4: Feedback Initialization -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="pill-amber mb-4">REINFORCEMENT</div>
+        <h2 class="f-display t-xl c-text mb-6">Asynchronous Feedback Loops.</h2>
+        <p class="c-muted t-base mb-8 max-w-[800px]">By connecting via Webhooks back to Resend or SendGrid, Sellr ingests open, click, and reply metrics and feeds them into the persona generation engine. If Cohort A performs better than Cohort B, the router biases future generations toward Cohort A's vector attributes.</p>
+      </div>
+
+      <!-- NEW SECTION 5: Multi-Pass Validation -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="pill-amber mb-4">VALIDATION</div>
+        <h2 class="f-display t-xl c-text mb-6">Multi-Pass Prompt Chains.</h2>
+        <p class="c-muted t-base mb-8 max-w-[800px]">To ensure the generated sequences don't sound like generic LLM output, they are passed through three distinct refinement layers before outputting the final JSON response.</p>
+        <ol class="flex-col gap-4 pl-4" style="display: flex; flex-direction: column; gap: var(--s4); list-style: decimal; color: var(--c-gold);">
+           <li><p class="t-sm c-text"><strong>Phase 1: Generative Expansion.</strong> Creating the core value proposition matrix.</p></li>
+           <li><p class="t-sm c-text"><strong>Phase 2: Reductive Editing.</strong> Stripping adjectives, adverbs, and marketing hype (e.g. "revolutionary", "game-changing").</p></li>
+           <li><p class="t-sm c-text"><strong>Phase 3: Syntax Adherence.</strong> Ensuring output matches the required JSON Schema format for your downstream webhook execution.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- PAGE: BLOG                                     -->
+    <!-- ============================================== -->
+    <section id="page-blog" class="page">
+      <div class="container py-24 reveal">
+        <h1 class="f-display t-2xl c-text">The Sellr Blog</h1>
+        <p class="t-base c-muted mt-2 mb-12" style="margin-top:var(--s2); margin-bottom:var(--s12);">Tactics, thinking, and tools for founders who sell.</p>
+
+        <!-- Featured Post -->
+        <a href="#blog" class="blog-featured reveal">
+          <div class="flex flex-col justify-center">
+            <div class="pill-amber" style="align-self: flex-start;">ENGINEERING</div>
+            <h2 class="f-display t-xl c-text" style="margin-top: var(--s2); margin-bottom: var(--s4);">Zero-Shot Classification: Defining ICP Vectors Before Your First Build</h2>
+            <p class="t-base c-muted" style="margin-bottom: var(--s6);">Most engineers spend weeks agonizing over rigid buyer personas. Here is the framework to map your Ideal Customer Profile syntactically and feed it directly into an automated graph query.</p>
+            <span class="link-amber">Read &rarr;</span>
+          </div>
+          <div class="blog-deco">
+            <span class="f-display c-faint" style="font-size: 12rem; line-height:1; transform: translateY(20px);">"</span>
+          </div>
+        </a>
+
+        <!-- Post Grid -->
+        <div class="blog-grid reveal">
+          <a href="#blog" class="blog-card">
+            <div class="blog-card-badge">Data Layer</div>
+            <h3 class="fw-700 t-base c-text mb-2" style="margin-bottom: var(--s2);">Abstracting Go-To-Market to an API Call</h3>
+            <p class="t-sm c-muted flex-grow" style="flex:1; margin-bottom: var(--s4);">Why traditional sales pipelines are effectively monolithic. Shifting towards micro-service outbound.</p>
+            <div class="flex items-center justify-between mt-auto">
+              <span class="t-xs c-faint">May 12, 2026</span>
+              <span class="link-amber" style="font-size: var(--t-xs);">Read &rarr;</span>
+            </div>
+          </a>
+          <a href="#blog" class="blog-card">
+            <div class="blog-card-badge">Tutorial</div>
+            <h3 class="fw-700 t-base c-text mb-2" style="margin-bottom: var(--s2);">Vector Embeddings vs Pattern Matching in B2B Lead Gen</h3>
+            <p class="t-sm c-muted flex-grow" style="flex:1; margin-bottom: var(--s4);">A step-by-step guide to generating intent clusters using cosine similarity.</p>
+            <div class="flex items-center justify-between mt-auto">
+              <span class="t-xs c-faint">May 4, 2026</span>
+              <span class="link-amber" style="font-size: var(--t-xs);">Read &rarr;</span>
+            </div>
+          </a>
+          <a href="#blog" class="blog-card">
+            <div class="blog-card-badge">Infrastructure</div>
+            <h3 class="fw-700 t-base c-text mb-2" style="margin-bottom: var(--s2);">Managing Stateful Outreach on Serverless Architectures</h3>
+            <p class="t-sm c-muted flex-grow" style="flex:1; margin-bottom: var(--s4);">Don't lose your campaign state on cold starts. How we handle persistent follow-ups across edge nodes.</p>
+            <div class="flex items-center justify-between mt-auto">
+              <span class="t-xs c-faint">April 28, 2026</span>
+              <span class="link-amber" style="font-size: var(--t-xs);">Read &rarr;</span>
+            </div>
+          </a>
+          <a href="#blog" class="blog-card">
+            <div class="blog-card-badge">Founders</div>
+            <h3 class="fw-700 t-base c-text mb-2" style="margin-bottom: var(--s2);">Why "Sell One Feature" is the Best Routing Logic</h3>
+            <p class="t-sm c-muted flex-grow" style="flex:1; margin-bottom: var(--s4);">Focus is the ultimate variable when generating highly deterministic sequence arrays.</p>
+            <div class="flex items-center justify-between mt-auto">
+              <span class="t-xs c-faint">April 15, 2026</span>
+              <span class="link-amber" style="font-size: var(--t-xs);">Read &rarr;</span>
+            </div>
+          </a>
+          <a href="#blog" class="blog-card">
+            <div class="blog-card-badge">Security</div>
+            <h3 class="fw-700 t-base c-text mb-2" style="margin-bottom: var(--s2);">Sanitizing Inputs for Automated Mass-Mailing Subsystems</h3>
+            <p class="t-sm c-muted flex-grow" style="flex:1; margin-bottom: var(--s4);">And how to fix the mixed injection signals you're sending to Gmail's spam filters.</p>
+            <div class="flex items-center justify-between mt-auto">
+              <span class="t-xs c-faint">April 2, 2026</span>
+              <span class="link-amber" style="font-size: var(--t-xs);">Read &rarr;</span>
+            </div>
+          </a>
+          <a href="#blog" class="blog-card">
+            <div class="blog-card-badge">API Strategy</div>
+            <h3 class="fw-700 t-base c-text mb-2" style="margin-bottom: var(--s2);">The DevTools Guide to Webhook-Driven Conversions in 2026</h3>
+            <p class="t-sm c-muted flex-grow" style="flex:1; margin-bottom: var(--s4);">Skip the Zapier bots and focus on high-throughput native POST requests.</p>
+            <div class="flex items-center justify-between mt-auto">
+              <span class="t-xs c-faint">March 20, 2026</span>
+              <span class="link-amber" style="font-size: var(--t-xs);">Read &rarr;</span>
+            </div>
+          </a>
+        </div>
+
+        <!-- NEW SECTION 1: Technical Glossary -->
+        <div class="reveal mt-24 border-t border-card" style="margin-top: var(--s24); padding-top: var(--s16);">
+          <div class="pill-amber mb-4">GLOSSARY</div>
+          <h2 class="f-display t-xl c-text mb-6">The Semantic GTM Lexicon.</h2>
+          <p class="c-muted t-base mb-8 max-w-[800px]">A living dictionary of the technical terms we use across our engineering blog when discussing zero-shot routing, deterministic graphs, and vector-based sales algorithms.</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+             <div class="p-4 bg-s1 border-card br-md">
+                <h4 class="fw-700 t-sm c-gold mb-1">Intent Vectoring</h4>
+                <p class="t-xs c-muted">Mapping an unstructured desire (e.g. "I want faster builds") to a quantifiable point in a multi-dimensional database to identify software matches.</p>
+             </div>
+             <div class="p-4 bg-s1 border-card br-md">
+                <h4 class="fw-700 t-sm c-gold mb-1">Semantic Saturation</h4>
+                <p class="t-xs c-muted">The point at which adding more features to an outbound array actively reduces the sequence's conversion efficiency.</p>
+             </div>
+             <div class="p-4 bg-s1 border-card br-md">
+                <h4 class="fw-700 t-sm c-gold mb-1">Null-Bounce Rate</h4>
+                <p class="t-xs c-muted">A mathematically validated email delivery where the receiving MX server confirms receipt without heuristic filtering.</p>
+             </div>
+             <div class="p-4 bg-s1 border-card br-md">
+                <h4 class="fw-700 t-sm c-gold mb-1">AST Sequence Generation</h4>
+                <p class="t-xs c-muted">Utilizing Abstract Syntax Trees instead of string templates to generate millions of unique, grammatically flawless string permutations.</p>
+             </div>
+          </div>
+        </div>
+
+        <!-- NEW SECTION 2: Architecture Deep Dives -->
+        <div class="reveal mt-16 pt-16 border-t border-card" style="margin-top: var(--s16); padding-top: var(--s16);">
+          <div class="pill-amber mb-4">DEEP DIVES</div>
+          <h2 class="f-display t-xl c-text mb-6">Backend Architectural Breakdowns.</h2>
+          <p class="c-muted t-base mb-8 max-w-[800px]">We regularly open-source our infrastructure decisions. Read how we design our queues, edge functions, and payload sanitization layers.</p>
+          <ul class="flex-col gap-4" style="display: flex; flex-direction: column; gap: var(--s4);">
+             <li class="flex justify-between items-center bg-s2 border-card br-md p-6">
+                <div>
+                  <h4 class="fw-700 t-base c-text">Kafka vs Redis for High-Throughput Delivery Queues</h4>
+                  <p class="t-sm c-muted">Why we migrated off Redis for webhook event execution.</p>
+                </div>
+                <span class="link-amber shrink-0">Read Paper &rarr;</span>
+             </li>
+             <li class="flex justify-between items-center bg-s2 border-card br-md p-6">
+                <div>
+                  <h4 class="fw-700 t-base c-text">Strict LLM Schema Validation using Zod</h4>
+                  <p class="t-sm c-muted">How to prevent hallucinations from breaking your JSON parsing engine.</p>
+                </div>
+                <span class="link-amber shrink-0">Read Paper &rarr;</span>
+             </li>
+          </ul>
+        </div>
+
+        <!-- NEW SECTION 3: The API Playground -->
+        <div class="reveal mt-16 pt-16 border-t border-card" style="margin-top: var(--s16); padding-top: var(--s16);">
+          <div class="pill-amber mb-4">INTERACTIVE</div>
+          <h2 class="f-display t-xl c-text mb-6">Live Execution Examples.</h2>
+          <p class="c-muted t-base mb-8 max-w-[800px]">See exactly what our ingestion engine returns when fed common DevTool landing pages. These are live, cached POST requests.</p>
+          <div class="flex gap-4">
+             <button class="bg-s3 border-card br-full px-6 py-2 f-mono t-xs c-gold hover:c-text transition-colors">Test_Vercel_DOM.json</button>
+             <button class="bg-s1 border-card br-full px-6 py-2 f-mono t-xs c-muted hover:c-text transition-colors">Test_Supabase_API.json</button>
+             <button class="bg-s1 border-card br-full px-6 py-2 f-mono t-xs c-muted hover:c-text transition-colors">Test_Tailwind_Docs.json</button>
+          </div>
+        </div>
+
+        <!-- NEW SECTION 4: Engineering Culture -->
+        <div class="reveal mt-16 pt-16 border-t border-card" style="margin-top: var(--s16); padding-top: var(--s16);">
+          <div class="pill-amber mb-4">CULTURE</div>
+          <h2 class="f-display t-xl c-text mb-6">How We Build Sellr.</h2>
+          <p class="c-muted t-base mb-8 max-w-[800px]">We operate on a zero-meeting, fully asynchronous pull-request culture. We believe the best code is written in deep focus, without Slack interruption.</p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+             <div class="border-t-2 border-gold pt-4 mt-2" style="border-top: 2px solid var(--c-gold);">
+               <h4 class="fw-700 t-base c-text mb-2">No Standups.</h4>
+               <p class="t-sm c-muted">Updates belong in GitHub issues, not forced 10am Zoom calls.</p>
+             </div>
+             <div class="border-t-2 border-border pt-4 mt-2" style="border-top: 2px solid var(--c-border-hi);">
+               <h4 class="fw-700 t-base c-text mb-2">Immutable Deployments.</h4>
+               <p class="t-sm c-muted">Infrastructure as code isn't a buzzword; it's a strict requirement for every PR.</p>
+             </div>
+             <div class="border-t-2 border-border pt-4 mt-2" style="border-top: 2px solid var(--c-border-hi);">
+               <h4 class="fw-700 t-base c-text mb-2">Design is Math.</h4>
+               <p class="t-sm c-muted">We don't "feel" out layouts. Our design system relies on strict rem-based algorithmic scales.</p>
+             </div>
+          </div>
+        </div>
+
+        <!-- NEW SECTION 5: Research Papers -->
+        <div class="reveal mt-16 pt-16 border-t border-card mb-24" style="margin-top: var(--s16); padding-top: var(--s16); margin-bottom: var(--s24);">
+          <div class="pill-amber mb-4">WHITEPAPERS</div>
+          <h2 class="f-display t-xl c-text mb-6">Published Research.</h2>
+          <p class="c-muted t-base mb-8 max-w-[800px]">Download our formally published academic reviews regarding the use of Large Language Models in corporate communications and automated routing schemas.</p>
+          <div class="p-8 bg-s1 border border-gold br-lg flex items-center justify-between" style="border-color: var(--c-gold);">
+             <div>
+                <div class="f-mono t-xs c-gold mb-2">PDF · 3.2MB · Updated May 2026</div>
+                <h4 class="fw-700 t-lg c-text">The End of Probabilistic Go-To-Market</h4>
+                <p class="t-sm c-muted mt-2 max-w-[500px]">An examination of algorithmic drift when applying probabilistic human behaviors against deterministic B2B datasets.</p>
+             </div>
+             <button class="w-12 h-12 br-full bg-gold flex items-center justify-center c-s1 hover:opacity-80 transition-opacity">
+                <i data-lucide="download" width="20"></i>
+             </button>
+          </div>
+        </div>
+
+        <!-- Newsletter Bar -->
+        <div class="newsletter-box reveal" id="newsletterBox">
+          <h2 class="f-display i t-xl c-gold">Get one actionable sales tactic, every Tuesday.</h2>
+          <form class="nl-form" id="nlForm">
+            <input type="email" class="nl-input" placeholder="Your email address" required>
+            <button type="submit" class="btn btn-gold">Subscribe &rarr;</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- PAGE: CONTACT                                  -->
+    <!-- ============================================== -->
+    <section id="page-contact" class="page">
+      <div class="container narrow py-24 reveal text-center">
+        <h1 class="f-display i t-2xl c-gold">Let's connect your systems.</h1>
+        <p class="t-base c-muted mt-4" style="margin-top: var(--s4);">Have an integration question, need API limits lifted, or looking for Custom Enterprise Routing? Ping us.</p>
+
+        <div class="contact-alt-grid mb-12">
+          <div class="alt-card">
+            <i data-lucide="terminal" class="c-gold mb-2 mx-auto"></i>
+            <h4 class="fw-700 c-text t-base">API Documentation</h4>
+            <p class="t-sm c-muted mt-1">api.sellr.os/v1/docs</p>
+          </div>
+          <div class="alt-card">
+            <i data-lucide="server" class="c-gold mb-2 mx-auto"></i>
+            <h4 class="fw-700 c-text t-base">Enterprise SLA</h4>
+            <p class="t-sm c-muted mt-1">Dedicated compute nodes</p>
+          </div>
+          <div class="alt-card">
+            <i data-lucide="mail-warning" class="c-gold mb-2 mx-auto"></i>
+            <h4 class="fw-700 c-text t-base">Support Thread</h4>
+            <p class="t-sm c-muted mt-1">Open a GitHub Issue</p>
+          </div>
+        </div>
+
+        <div class="contact-form text-left" id="contactWrapper">
+          <form id="contactForm">
+            <div class="form-group">
+              <label class="form-label">Name</label>
+              <input type="text" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input type="email" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Subject</label>
+              <select class="form-input">
+                <option>General question</option>
+                <option>Partnership</option>
+                <option>Bug report</option>
+                <option>Press inquiry</option>
+              </select>
+            </div>
+            <div class="form-group mb-6" style="margin-bottom: var(--s6);">
+              <label class="form-label">Message</label>
+              <textarea class="form-input" rows="5" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-gold w-full" id="contactSubmitBtn">Send message &rarr;</button>
+          </form>
+        </div>
+
+        <div class="contact-alt-grid text-center">
+          <div class="alt-card">
+            <i data-lucide="mail" class="c-gold mb-2 mx-auto" style="margin-bottom: var(--s2);"></i>
+            <div class="fw-700 t-sm c-text mb-1" style="margin-bottom: 4px;">Email</div>
+            <div class="t-xs c-muted">hello@sellr.ai</div>
+          </div>
+          <div class="alt-card">
+            <i data-lucide="twitter" class="c-gold mb-2 mx-auto" style="margin-bottom: var(--s2);"></i>
+            <div class="fw-700 t-sm c-text mb-1" style="margin-bottom: 4px;">Twitter/X</div>
+            <div class="t-xs c-muted">@trysellr</div>
+          </div>
+          <div class="alt-card">
+            <i data-lucide="calendar" class="c-gold mb-2 mx-auto" style="margin-bottom: var(--s2);"></i>
+            <div class="fw-700 t-sm c-text mb-1" style="margin-bottom: 4px;">Book a call</div>
+            <a href="#contact" class="link-amber t-xs">Schedule 20 min &rarr;</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 1: Technical Office Hours -->
+      <div class="container py-24 reveal border-t border-card text-center">
+        <div class="pill-amber mb-4">OFFICE HOURS</div>
+        <h2 class="f-display t-xl c-text mb-6">Open Diagnostic Sessions.</h2>
+        <p class="c-muted t-base mx-auto mb-8 max-w-[800px]">Every Tuesday at 14:00 UTC, our core engineering team hosts an open technical office hours on Discord.</p>
+        <p class="c-muted t-sm mx-auto mb-8 max-w-[600px]">We don't do sales presentations. We screen-share IDEs, debug webhook failures, review AST heuristics for complex DOM extractions, and help you tune your Spintax prompts for higher deliverability.</p>
+        <div class="inline-flex items-center gap-4 bg-s1 border-card br-full px-6 py-2">
+           <i data-lucide="video" class="c-gold"></i>
+           <span class="f-mono t-xs c-text">discord.gg/sellr-eng</span>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 2: Request Feature Support -->
+      <div class="container py-24 reveal border-t border-card">
+        <h2 class="f-display t-xl c-text mb-6 text-center">Pipeline Feature Requests.</h2>
+        <p class="c-muted t-base mx-auto mb-12 max-w-[800px] text-center">Need a specific CRM natively integrated? Need us to support parsing of a proprietary XML data format? Let us know.</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+           <div class="bg-s2 border-card br-md p-6 text-center">
+              <i data-lucide="github" class="c-gold mx-auto mb-4" width="32" height="32"></i>
+              <h4 class="fw-700 t-base c-text mb-2">GitHub Issues</h4>
+              <p class="t-xs c-muted mb-4">For open-source parser bugs.</p>
+              <a href="#" class="link-amber t-xs">Open Issue &rarr;</a>
+           </div>
+           <div class="bg-s2 border-card br-md p-6 text-center">
+              <i data-lucide="git-pull-request" class="c-gold mx-auto mb-4" width="32" height="32"></i>
+              <h4 class="fw-700 t-base c-text mb-2">Pull Requests</h4>
+              <p class="t-xs c-muted mb-4">We merge community patches weekly.</p>
+              <a href="#" class="link-amber t-xs">View Repo &rarr;</a>
+           </div>
+           <div class="bg-s2 border-card br-md p-6 text-center">
+              <i data-lucide="vote" class="c-gold mx-auto mb-4" width="32" height="32"></i>
+              <h4 class="fw-700 t-base c-text mb-2">Upvote Roadmap</h4>
+              <p class="t-xs c-muted mb-4">Vote on upcoming graph integrations.</p>
+              <a href="#" class="link-amber t-xs">View Canvas &rarr;</a>
+           </div>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 3: Global Delivery Nodes -->
+      <div class="container py-24 reveal border-t border-card text-center">
+        <h2 class="f-display t-xl c-text mb-6">Regional Compliance Contacts.</h2>
+        <p class="c-muted t-base mx-auto mb-12 max-w-[800px]">For teams requiring strict data localization (GDPR, SOC-2), reach out to our regional deployment specialists to spin up single-tenant inference clusters.</p>
+        <div class="flex flex-wrap justify-center gap-4">
+           <div class="py-3 px-6 bg-s2 border-card br-md">
+              <h4 class="fw-700 t-sm c-text">EU (Frankfurt)</h4>
+              <span class="f-mono t-xs c-muted">eu-compliance@sellr.os</span>
+           </div>
+           <div class="py-3 px-6 bg-s2 border-card br-md">
+              <h4 class="fw-700 t-sm c-text">US East (N. Virginia)</h4>
+              <span class="f-mono t-xs c-muted">us-fedramp@sellr.os</span>
+           </div>
+           <div class="py-3 px-6 bg-s2 border-card br-md">
+              <h4 class="fw-700 t-sm c-text">APAC (Singapore)</h4>
+              <span class="f-mono t-xs c-muted">apac-sales@sellr.os</span>
+           </div>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 4: Vulnerability Disclosure -->
+      <div class="container py-24 reveal border-t border-card">
+        <div class="p-8 bg-s1 border border-red br-lg" style="border-color: rgba(239,68,68,0.3);">
+           <h2 class="f-display t-xl c-text mb-4">Security Advisories & Bug Bounty.</h2>
+           <p class="c-muted t-base mb-6">If you discover a vulnerability in our edge processing nodes or LLM prompt sanitization logic, please report it immediately.</p>
+           <ul class="flex-col gap-4" style="display: flex; flex-direction: column; gap: var(--s2);">
+              <li class="t-sm c-muted"><span class="c-gold fw-700 mr-2">Critical:</span> PII or Target Data leakage (Up to $10,000 bounty)</li>
+              <li class="t-sm c-muted"><span class="c-gold fw-700 mr-2">High:</span> Webhook spoofing or unauthorized payload execution</li>
+              <li class="t-sm c-muted"><span class="c-gold fw-700 mr-2">Medium:</span> Prompt injection resulting in arbitrary JSON schema generation</li>
+           </ul>
+           <div class="mt-6 inline-flex f-mono t-xs c-text bg-s2 p-2 border-card br-sm">
+             security@sellr.os (PGP Key ID: 0x98A1B2C3)
+           </div>
+        </div>
+      </div>
+
+      <!-- NEW SECTION 5: Service Level Agreements -->
+      <div class="container py-24 reveal border-t border-card text-center mb-24" style="margin-bottom: var(--s24);">
+        <h2 class="f-display t-xl c-text mb-6">SLA & Emergency Escalations.</h2>
+        <p class="c-muted t-base mx-auto mb-8 max-w-[800px]">Enterprise customers on a dedicated compute plan have access to our 24/7 PagerDuty escalation thread.</p>
+        <p class="f-mono t-xs c-gold border border-gold p-4 inline-block br-md">
+           Expected Resolution Time: &lt; 15 minutes (P0/P1)
+        </p>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- PAGE: DASHBOARD PREVIEW                         -->
+    <!-- ============================================== -->
+    <section id="page-dashboard-preview" class="page">
+      <div class="container py-24 reveal text-center">
+        <div class="pill-amber">SEE WHAT'S INSIDE</div>
+        <h1 class="f-display t-2xl c-text">This is where you sell.</h1>
+        <p class="t-base c-muted mx-auto mt-4" style="max-width: 60ch; margin-top: var(--s4);">A quick look at the Sellr dashboard — the command center for your brand, audience, and campaigns.</p>
+        
+        <div class="app-preview-frame mx-auto text-left">
+          <!-- Mock Chrome Header -->
+          <div class="app-top">
+            <div class="flex gap-2">
+              <svg viewBox="0 0 100 28" height="16" fill="none" style="color:var(--c-text);">
+                <g stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+                  <path d="M4 14 H10 M10 10 V18 M14 14 H24 L18 8 M24 14 L18 20" />
+                </g>
+              </svg>
+            </div>
+            <div class="t-xs font-mono c-faint">Step 1 of 3: Understand Your Offer</div>
+            <div class="avatar-circle" style="width: 24px; height: 24px; font-size: 10px;">WC</div>
+          </div>
+          <!-- Body -->
+          <div class="app-body">
+            <!-- Sidebar -->
+            <div class="app-side bg-bg">
+               <i data-lucide="house" class="app-side-icon active" width="18"></i>
+               <i data-lucide="users" class="app-side-icon" width="18"></i>
+               <i data-lucide="megaphone" class="app-side-icon" width="18"></i>
+               <i data-lucide="bar-chart-2" class="app-side-icon" width="18"></i>
+               <div style="flex:1;"></div>
+               <i data-lucide="settings" class="app-side-icon mb-4" width="18" style="margin-bottom:var(--s4);"></i>
+            </div>
+            <!-- Main Content Split -->
+            <div class="app-main">
+              <!-- Left setup panel -->
+              <div class="app-panel-l bg-s2">
+                <div>
+                  <div class="t-xs fw-700 c-muted mb-2" style="margin-bottom:var(--s2);">LINK YOUR WEBSITE</div>
+                  <div class="app-mock-input w-full">https://novacopro.com</div>
+                </div>
+                <div>
+                  <div class="t-xs fw-700 c-muted mb-2" style="margin-bottom:var(--s2);">OR UPLOAD FILE</div>
+                  <div class="app-mock-file w-full text-sm">
+                    <i data-lucide="file-text" class="c-gold" width="16"></i> deck.pdf <i data-lucide="check" class="c-green" width="14" style="margin-left:auto;"></i>
+                  </div>
+                </div>
+                <div style="flex:1;"></div>
+                <div class="app-mock-status mb-4" style="margin-bottom:var(--s4);">
+                  <div class="app-mock-status-bar"></div>
+                  <div class="app-mock-status-bar"></div>
+                  <div class="app-mock-status-bar" style="background:var(--c-border-hi);"></div>
+                </div>
+              </div>
+              <!-- Right results panel -->
+              <div class="app-panel-r">
+                <div class="app-grid">
+                  <div class="app-grid-card">
+                     <i data-lucide="zap" class="c-gold" width="16" style="margin-bottom:var(--s2);"></i>
+                     <div class="fw-700 t-xs c-text">Brand Voice</div>
+                     <div class="t-xs c-faint mt-1">Foundational, authoritative, no-code focus.</div>
+                  </div>
+                  <div class="app-grid-card">
+                     <i data-lucide="target" class="c-gold" width="16" style="margin-bottom:var(--s2);"></i>
+                     <div class="fw-700 t-xs c-text">Core Offer</div>
+                     <div class="t-xs c-faint mt-1">No-code SaaS templates for rapid launch.</div>
+                  </div>
+                  <div class="app-grid-card">
+                     <i data-lucide="list" class="c-gold" width="16" style="margin-bottom:var(--s2);"></i>
+                     <div class="fw-700 t-xs c-text">UVP List</div>
+                     <div class="t-xs c-faint mt-1">- 10x faster dev<br>- Pre-built Auth</div>
+                  </div>
+                  <div class="app-grid-card">
+                     <i data-lucide="hash" class="c-gold" width="16" style="margin-bottom:var(--s2);"></i>
+                     <div class="fw-700 t-xs c-text">Keywords</div>
+                     <div class="t-xs c-faint mt-1">SaaS, Templates, Launch, React</div>
+                  </div>
+                </div>
+                <div style="position:absolute; bottom:var(--s8); left:var(--s8); right:var(--s8);">
+                  <div class="btn btn-gold w-full">Build My Audience &rarr;</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Details grid -->
+        <div class="callout-grid mb-12 text-left" style="margin-bottom:var(--s12);">
+          <div class="bg-bg border-card p-6 br-lg" style="padding:var(--s6);">
+            <i data-lucide="arrow-up-left" class="c-gold mb-4" style="margin-bottom:var(--s4);"></i>
+            <h3 class="fw-700 t-base c-text mb-2" style="margin-bottom:var(--s2);">Offer Analysis</h3>
+            <p class="t-sm c-muted">Brand voice and core offer extracted from your URL in seconds.</p>
+          </div>
+          <div class="bg-bg border-card p-6 br-lg" style="padding:var(--s6);">
+            <i data-lucide="arrow-up-left" class="c-gold mb-4" style="margin-bottom:var(--s4);"></i>
+            <h3 class="fw-700 t-base c-text mb-2" style="margin-bottom:var(--s2);">Audience Builder</h3>
+            <p class="t-sm c-muted">A/B profiles generated automatically, fully editable before launch.</p>
+          </div>
+          <div class="bg-bg border-card p-6 br-lg" style="padding:var(--s6);">
+            <i data-lucide="arrow-up-left" class="c-gold mb-4" style="margin-bottom:var(--s4);"></i>
+            <h3 class="fw-700 t-base c-text mb-2" style="margin-bottom:var(--s2);">Campaign Writer</h3>
+            <p class="t-sm c-muted">Email sequences and social post copy, explicitly matched to your brand.</p>
+          </div>
+        </div>
+        
+        <!-- NEW SECTION 1: Telemetry -->
+        <div class="reveal mt-16 pt-16 border-t border-card text-left" style="margin-top: var(--s16); padding-top: var(--s16);">
+          <div class="pill-amber mb-4">OBSERVABILITY</div>
+          <h2 class="f-display t-xl c-text mb-6">Real-Time Metric Aggregation.</h2>
+          <p class="c-muted t-base mb-8 max-w-[800px]">The dashboard isn't just for starting jobs. Our UI acts as a WebSocket listener for underlying CLI generation tasks. Watch as your domains are evaluated, vectors mapped, and sequences compiled in real-time.</p>
+          <div class="flex flex-col gap-2 p-6 bg-s2 border-card br-md f-mono t-xs c-muted">
+             <div>[09:04:12] connection established: ws://events.sellr.os</div>
+             <div>[09:04:13] task_id: 9a8b7c - INIT DOM PARSERS</div>
+             <div>[09:04:14] task_id: 9a8b7c - <span class="c-gold">EXTRACTED 4 CORE FEATURES</span></div>
+             <div>[09:04:16] task_id: 9a8b7c - COMPILING SPINTAX ARRAYS...</div>
+          </div>
+        </div>
+
+        <!-- NEW SECTION 2: Identity Management -->
+        <div class="reveal mt-16 pt-16 border-t border-card text-left" style="margin-top: var(--s16); padding-top: var(--s16);">
+          <div class="pill-amber mb-4">IAM</div>
+          <h2 class="f-display t-xl c-text mb-6">Role-Based Access Controls.</h2>
+          <p class="c-muted t-base mb-8 max-w-[800px]">For teams collaborating on Go-To-Market pipelines, Sellr supports granular RBAC boundaries. Issue API keys specific to environments, or restrict Dashboard UI access to read-only for marketing contractors.</p>
+          <ul class="flex flex-col gap-4">
+             <li class="flex items-center justify-between border-b border-card pb-4">
+                <div>
+                   <h4 class="fw-700 t-base c-text">Admin Role</h4>
+                   <p class="t-sm c-muted">Full access to Webhooks, API root keys, and billing integrations.</p>
+                </div>
+                <div class="f-mono t-xs bg-s2 px-3 py-1 br-full border-card">access_level: "0"</div>
+             </li>
+             <li class="flex items-center justify-between">
+                <div>
+                   <h4 class="fw-700 t-base c-text">Operator Role</h4>
+                   <p class="t-sm c-muted">Can generate sequences and deploy to connected Resend endpoints.</p>
+                </div>
+                <div class="f-mono t-xs bg-s2 px-3 py-1 br-full border-card">access_level: "1"</div>
+             </li>
+          </ul>
+        </div>
+
+        <!-- NEW SECTION 3: Cost Visibility -->
+        <div class="reveal mt-16 pt-16 border-t border-card text-left" style="margin-top: var(--s16); padding-top: var(--s16);">
+          <div class="pill-amber mb-4">FINOPS</div>
+          <h2 class="f-display t-xl c-text mb-6">Unit-Level API Economics.</h2>
+          <p class="c-muted t-base mb-8 max-w-[800px]">Traditional SaaS hides usage costs. Our Dashboard provides complete transparency into LLM token burn-rates and execution cycles across your pipelines.</p>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+             <div class="bg-s2 border-card p-4 br-md">
+                <p class="t-xs c-faint uppercase font-bold tracking-widest mb-2">Tokens (In)</p>
+                <h4 class="f-display t-xl c-text">4.2M</h4>
+             </div>
+             <div class="bg-s2 border-card p-4 br-md">
+                <p class="t-xs c-faint uppercase font-bold tracking-widest mb-2">Tokens (Out)</p>
+                <h4 class="f-display t-xl c-text">1.8M</h4>
+             </div>
+             <div class="bg-s2 border-card p-4 br-md">
+                <p class="t-xs c-faint uppercase font-bold tracking-widest mb-2">Total Executions</p>
+                <h4 class="f-display t-xl c-text">24,091</h4>
+             </div>
+             <div class="bg-s2 border-card p-4 br-md border border-gold" style="border-color: var(--c-gold);">
+                <p class="t-xs c-gold uppercase font-bold tracking-widest mb-2">Cost / Lead</p>
+                <h4 class="f-display t-xl c-gold">$0.04</h4>
+             </div>
+          </div>
+        </div>
+
+        <!-- NEW SECTION 4: Theme Constraints -->
+        <div class="reveal mt-16 pt-16 border-t border-card text-left" style="margin-top: var(--s16); padding-top: var(--s16);">
+          <div class="pill-amber mb-4">LOCALIZATION</div>
+          <h2 class="f-display t-xl c-text mb-6">International Sequence Generation.</h2>
+          <p class="c-muted t-base mb-8 max-w-[800px]">The dashboard features a global locale selector. Run your semantic extractions in English, but generate your permutations directly encoded for DACH (German) or LATAM (Portuguese) corporate environments seamlessly.</p>
+          <div class="inline-flex gap-2">
+             <div class="px-6 py-2 bg-s2 border border-gold br-full f-mono t-xs c-gold">en_US</div>
+             <div class="px-6 py-2 bg-s1 border-card br-full f-mono t-xs c-muted">de_DE</div>
+             <div class="px-6 py-2 bg-s1 border-card br-full f-mono t-xs c-muted">pt_BR</div>
+          </div>
+        </div>
+
+        <!-- NEW SECTION 5: Edge Deployment Console -->
+        <div class="reveal mt-16 pt-16 border-t border-card text-left mb-24" style="margin-top: var(--s16); padding-top: var(--s16); margin-bottom: var(--s24);">
+          <div class="pill-amber mb-4">CONSOLE</div>
+          <h2 class="f-display t-xl c-text mb-6">CLI Dashboard Equivalency.</h2>
+          <p class="c-muted t-base mb-8 max-w-[800px]">For power users, press `⌘ + K` inside the Dashboard to open the Command Palette. We mapped every UI button to a fast, executable command namespace.</p>
+          <div class="f-mono t-sm c-muted border border-card pl-4 py-3 pr-40 br-full bg-s2 inline-flex items-center w-full max-w-[400px]">
+             <span class="c-gold mr-2">›</span> generate --limit=500
+          </div>
+        </div>
+
+        <a href="#home" class="btn btn-gold">Start free &mdash; build your first campaign &rarr;</a>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- PAGE: PRIVACY                                  -->
+    <!-- ============================================== -->
+    <section id="page-privacy" class="page">
+      <div class="container narrow py-24 reveal">
+        <h1 class="f-display t-xl c-text mb-8" style="margin-bottom:var(--s8);">Privacy Policy</h1>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">Last updated: January 1, 2026</p>
+        <h2 class="fw-700 t-lg c-text mt-8 mb-4" style="margin-top:var(--s8); margin-bottom:var(--s4);">1. Information We Collect</h2>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">We collect information you provide directly to us when using Sellr. This includes text, URLs, and files you provide to the application for analysis.</p>
+        
+        <h2 class="fw-700 t-lg c-text mt-8 mb-4" style="margin-top:var(--s8); margin-bottom:var(--s4);">2. AI Data Usage</h2>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">The data you provide is processed temporarily by our infrastructure and LLM partners solely to provide the intended service. We do not use your private sales data to train public models.</p>
+
+        <!-- NEW SECTION 1: Ephemeral Processing -->
+        <h2 class="fw-700 t-lg c-text mt-8 mb-4" style="margin-top:var(--s8); margin-bottom:var(--s4);">3. Ephemeral Edge Processing</h2>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">All webhook payloads sent to our API endpoints are processed in isolated, stateless V8 runtime environments. Variables exist purely in active memory and are destroyed immediately upon the completion of the HTTP cycle. We maintain no persistent caching of the Spintax generation objects unless explicitly routed to a database bucket by the user.</p>
+
+        <!-- NEW SECTION 2: Zero Retention Contracts -->
+        <h2 class="fw-700 t-lg c-text mt-8 mb-4" style="margin-top:var(--s8); margin-bottom:var(--s4);">4. LLM Zero-Retention Agreements</h2>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">Sellr utilizes enterprise-tier API endpoints for all large language models (including Gemini, GPT, and Claude). We have binding Zero-Retention Data Agreements (ZRDA) with all upstream partners, ensuring that your proprietary codebases, documentation, and product specifications are completely exempt from training datasets and logging.</p>
+
+        <!-- NEW SECTION 3: Cryptographic Isolation -->
+        <h2 class="fw-700 t-lg c-text mt-8 mb-4" style="margin-top:var(--s8); margin-bottom:var(--s4);">5. Cryptographic Key Isolation</h2>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">Integration credentials (such as your Resend API keys or SendGrid authentication tokens) are encrypted at rest using AES-256. Our decryption workers are entirely siloed from our intent-routing models, preventing any risk of prompt injections exposing infrastructure credentials.</p>
+
+        <!-- NEW SECTION 4: Sub-processors -->
+        <h2 class="fw-700 t-lg c-text mt-8 mb-4" style="margin-top:var(--s8); margin-bottom:var(--s4);">6. Authorized Sub-processors</h2>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">We maintain a strict and minimal list of cloud infrastructure sub-processors essential to delivering the API. This list is audited quarterly. By using Sellr, you acknowledge the role of Google Cloud Platform (for raw compute), and our verified event streaming layer in routing anonymized payload metadata.</p>
+
+        <!-- NEW SECTION 5: Traffic Anonymization -->
+        <h2 class="fw-700 t-lg c-text mt-8 mb-4" style="margin-top:var(--s8); margin-bottom:var(--s4);">7. Corporate Entity Anonymization</h2>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">While our routing graphs connect firmographics with developer cohorts, individual personally identifiable information (PII) is structurally divorced from the node identifiers before executing cosine similarity matches. You are querying against intent clusters, not raw personal data profiles.</p>
+      </div>
+    </section>
+
+    <!-- ============================================== -->
+    <!-- PAGE: TERMS                                    -->
+    <!-- ============================================== -->
+    <section id="page-terms" class="page">
+      <div class="container narrow py-24 reveal">
+        <h1 class="f-display t-xl c-text mb-8" style="margin-bottom:var(--s8);">Terms of Service</h1>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">Last updated: January 1, 2026</p>
+        <h2 class="fw-700 t-lg c-text mt-8 mb-4" style="margin-top:var(--s8); margin-bottom:var(--s4);">1. Acceptance of Terms</h2>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">By accessing Sellr, you agree to these terms. Sellr provides sales automation tools as-is without guarantees of specific revenue outcomes.</p>
+        
+        <h2 class="fw-700 t-lg c-text mt-8 mb-4" style="margin-top:var(--s8); margin-bottom:var(--s4);">2. Acceptable Use</h2>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">You must not use Sellr to generate spam, malicious content, or campaigns for illegal offers.</p>
+
+        <!-- NEW SECTION 1: Automated Delivery -->
+        <h2 class="fw-700 t-lg c-text mt-8 mb-4" style="margin-top:var(--s8); margin-bottom:var(--s4);">3. Responsibility Over Automated Delivery</h2>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">By connecting external routing protocols (e.g., SMTP gateways, Resend, or arbitrary webhooks) to Sellr's outbound variables, you accept absolute liability for the execution logic. Sellr operates as a headless variable generator and graph router; we do not govern or throttle the downstream delivery decisions configured via your external APIs.</p>
+
+        <!-- NEW SECTION 2: Syntactical Abuse -->
+        <h2 class="fw-700 t-lg c-text mt-8 mb-4" style="margin-top:var(--s8); margin-bottom:var(--s4);">4. Prohibition of Unsafe Syntactical Ingestion</h2>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">Users are strictly forbidden from uploading payloads, OpenAPI specifications, or landing page DOMs inherently designed to issue prompt injection (jailbreak) commands to our background LLM agents. Deliberate attempts to circumvent our semantic abstraction layers will result in your API keys being permanently revoked without a refund.</p>
+
+        <!-- NEW SECTION 3: API SLA Constraints -->
+        <h2 class="fw-700 t-lg c-text mt-8 mb-4" style="margin-top:var(--s8); margin-bottom:var(--s4);">5. Enterprise SLA Boundaries</h2>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">Our 99.999% guaranteed delivery SLAs only apply to Enterprise accounts residing on single-tenant edge clusters. Users on the core multi-tenant layer may experience rate limits (e.g., HTTP 429) during peak global ingestion events (e.g., major LLM prompt propagation phases).</p>
+
+        <!-- NEW SECTION 4: Graph Integrity -->
+        <h2 class="fw-700 t-lg c-text mt-8 mb-4" style="margin-top:var(--s8); margin-bottom:var(--s4);">6. Proprietary Graph Disclosures</h2>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">Sellr's deterministic audience relationships and the internal heuristic weights that guide intent matching are our proprietary intellectual property. Reverse-engineering our vector matches via programmatic mass-queries across our API endpoints constitutes a material breach of this agreement.</p>
+
+        <!-- NEW SECTION 5: Indemnification -->
+        <h2 class="fw-700 t-lg c-text mt-8 mb-4" style="margin-top:var(--s8); margin-bottom:var(--s4);">7. Spam Compliance Indemnification</h2>
+        <p class="t-base c-muted mb-4" style="margin-bottom:var(--s4);">Because Sellr provides the logic—not the transmission protocol—the User is solely responsible for respecting international messaging frameworks (CAN-SPAM, GDPR, CCPA). You explicitly agree to indemnify Sellr against any regulatory penalties incurred explicitly by the sheer volume of sequences you instruct our webhooks to dispatch.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container footer-grid">
+      <div>
+        <a href="#home" class="logo-container" style="display:inline-flex; align-items:center; gap:8px;">
+          <div style="width:24px; height:24px; background:var(--c-faint); display:flex; align-items:center; justify-content:center; color:var(--c-bg); font-weight:900; transform:skewX(-12deg); font-size:12px; font-family:var(--font-display); letter-spacing:-0.05em; padding-right:1px;">S</div>
+          <span style="font-family: var(--font-display); font-weight: 900; font-size: 14px; text-transform: uppercase; letter-spacing: -0.05em; transform: skewX(-2deg); color: var(--c-faint);">Sellr.OS</span>
+        </a>
+        <div class="t-xs c-faint mt-4" style="margin-top:var(--s4);">&copy; 2026 Sellr</div>
+        <div class="flex gap-4 mt-2" style="margin-top:var(--s2);">
+           <a href="#privacy" class="t-xs c-faint hover:c-text">Privacy</a>
+           <a href="#terms" class="t-xs c-faint hover:c-text">Terms</a>
+        </div>
+      </div>
+      
+      <div class="f-col-center">
+        <a href="#home" class="t-sm c-muted hover:c-text">Home</a>
+        <a href="#about" class="t-sm c-muted hover:c-text">About</a>
+        <a href="#mission" class="t-sm c-muted hover:c-text">Mission</a>
+        <a href="#for-builders" class="t-sm c-muted hover:c-text">For Builders</a>
+        <a href="#process" class="t-sm c-muted hover:c-text">Process</a>
+        <a href="#blog" class="t-sm c-muted hover:c-text">Blog</a>
+        <a href="#contact" class="t-sm c-muted hover:c-text">Contact</a>
+      </div>
+      
+      <div class="f-col-right">
+        <a href="#contact"><i data-lucide="twitter" width="20" class="c-faint hover:c-gold"></i></a>
+        <a href="#contact"><i data-lucide="linkedin" width="20" class="c-faint hover:c-gold"></i></a>
+        <a href="#contact"><i data-lucide="instagram" width="20" class="c-faint hover:c-gold"></i></a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // 1. ROUTER & NAV LOGIC
+    const pages = document.querySelectorAll('.page');
+    const navLinks = document.querySelectorAll('.nav-links a, .mobile-drawer a');
+    
+    function router() {
+      const hash = window.location.hash || '#home';
+      let cleanHash = hash.replace('#', '');
+      
+      // Fallback
+      if (!document.getElementById('page-' + cleanHash)) {
+        cleanHash = 'home';
+      }
+      
+      // Hide all, show target
+      pages.forEach(p => p.classList.remove('active'));
+      const targetPage = document.getElementById('page-' + cleanHash);
+      if (targetPage) targetPage.classList.add('active');
+      
+      // Update nav active states
+      navLinks.forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href') === '#' + cleanHash) {
+          link.classList.add('active');
+        }
+      });
+      
+      // Close mobile drawer
+      document.getElementById('mobileDrawer').classList.remove('open');
+      
+      // Scroll to top
+      window.scrollTo(0, 0);
+      
+      // Re-trigger scroll reveal
+      handleReveal();
+
+      // Ensure icons are rendered
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+      
+      // Start numbers if home
+      if (cleanHash === 'home') setTimeout(runCounters, 300);
+    }
+    
+    window.addEventListener('hashchange', router);
+    window.addEventListener('DOMContentLoaded', router);
+
+    // Mobile Nav Toggle
+    document.getElementById('navToggle').addEventListener('click', () => {
+      document.getElementById('mobileDrawer').classList.toggle('open');
+    });
+
+    // 2. INTERSECTION OBSERVER
+    function handleReveal() {
+      const reveals = document.querySelectorAll('.reveal');
+      const windowHeight = window.innerHeight;
+      const elementVisible = 50;
+
+      reveals.forEach(reveal => {
+        const elementTop = reveal.getBoundingClientRect().top;
+        if (elementTop < windowHeight - elementVisible) {
+          reveal.classList.add('active');
+        }
+      });
+    }
+    window.addEventListener('scroll', handleReveal);
+
+    // 3. 3D HERO TILT
+    const heroCard = document.querySelector('.hero-preview-card');
+    if (heroCard) {
+      heroCard.addEventListener('mousemove', (e) => {
+        const rect = heroCard.getBoundingClientRect();
+        const x = e.clientX - rect.left - rect.width / 2;
+        const y = e.clientY - rect.top - rect.height / 2;
+        
+        const rotateY = (x / (rect.width / 2)) * 4 - 5; // Base -5deg
+        const rotateX = -(y / (rect.height / 2)) * 2 + 2; // Base +2deg
+        
+        heroCard.style.transform = `rotateY(${rotateY}deg) rotateX(${rotateX}deg)`;
+      });
+      heroCard.addEventListener('mouseleave', () => {
+        heroCard.style.transform = `rotateY(-5deg) rotateX(2deg)`;
+      });
+    }
+
+    // 4. STAT COUNTERS
+    let countersRan = false;
+    function runCounters() {
+      if (countersRan) return;
+      const section = document.getElementById('stats-section');
+      if (!section) return;
+      const rect = section.getBoundingClientRect();
+      if (rect.top < window.innerHeight) {
+        countersRan = true;
+        document.querySelectorAll('.stat-num').forEach(el => {
+          const end = parseFloat(el.getAttribute('data-target'));
+          const decimals = parseInt(el.getAttribute('data-decimals') || 0);
+          let start = 0;
+          const duration = 1500;
+          let startTime = null;
+          
+          function step(timestamp) {
+            if (!startTime) startTime = timestamp;
+            const progress = Math.min((timestamp - startTime) / duration, 1);
+            const easeOutQuart = 1 - Math.pow(1 - progress, 4);
+            const current = (easeOutQuart * end).toFixed(decimals);
+            
+            el.innerText = current;
+            if (progress < 1) {
+              window.requestAnimationFrame(step);
+            } else {
+              el.innerText = end.toFixed(decimals);
+            }
+          }
+          window.requestAnimationFrame(step);
+        });
+      }
+    }
+    window.addEventListener('scroll', () => {
+      if(window.location.hash === '#home' || window.location.hash === '') {
+        runCounters();
+      }
+    });
+
+    // 5. FAQ ACCORDION
+    document.querySelectorAll('.faq-item').forEach(item => {
+      const btn = item.querySelector('.faq-btn');
+      btn.addEventListener('click', () => {
+        const isOpen = item.classList.contains('open');
+        document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+        if (!isOpen) item.classList.add('open');
+      });
+    });
+
+    // 6. FORM SIMULATIONS
+    const nlForm = document.getElementById('nlForm');
+    if (nlForm) {
+      nlForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const box = document.getElementById('newsletterBox');
+        box.innerHTML = `<h2 class="f-display i t-xl c-gold">&check; You're in. Check your inbox.</h2>`;
+      });
+    }
+
+    const contactForm = document.getElementById('contactForm');
+    if (contactForm) {
+      contactForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('contactSubmitBtn');
+        btn.innerHTML = `<i data-lucide="loader" class="spin" style="margin-right:8px; animation: spin 1s linear infinite;"></i> Sending...`;
+        lucide.createIcons();
+        
+        setTimeout(() => {
+          const wrapper = document.getElementById('contactWrapper');
+          wrapper.innerHTML = `<div class="text-center py-12"><h2 class="f-display i t-xl c-gold">&check; Message sent.<br>We'll reply within 24 hours.</h2></div>`;
+        }, 1500);
+      });
+    }
+  </script>
+</body>
+</html>

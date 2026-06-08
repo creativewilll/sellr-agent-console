@@ -1,0 +1,6 @@
+{
+  "name": "Sellr Agent Console",
+  "description": "An autonomous AI marketing CRM and social campaign workspace for engineers to generate LinkedIn and Reddit campaigns.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
